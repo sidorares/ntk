@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.30.2](https://github.com/sidorares/ntk/compare/v8.30.1...v8.30.2) (2026-11-30)
+
+
+### Bug Fixes
+
+* **text:** a raster glyph's ascender lands on a whole pixel, so a glyph's top meets a box drawn to the same edge ([#580](https://github.com/sidorares/ntk/issues/580)) ([d3adee5](https://github.com/sidorares/ntk/commit/d3adee51d9d18084d7b2e447e5e17b84d6da04a7))
+
 ## [8.30.1](https://github.com/sidorares/ntk/compare/v8.30.0...v8.30.1) (2026-11-28)
 
 
