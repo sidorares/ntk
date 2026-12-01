@@ -105,6 +105,31 @@ test('a feature asked for applies to every glyph, numr and dnom too', () => {
   assert.deepEqual(ids('12', ['numr']), ids('12', { numr: 1 }));
 });
 
+test('an alternate substitution picks the alternate its value names', () => {
+  // `font-feature-settings: "aalt" 2`, or `font-variant-alternates` through
+  // `@font-feature-values`: the value of an alternate substitution's feature
+  // is the 1-based alternate it picks. fontkit picked the first whatever it
+  // was asked for (`let USER_INDEX = 0; // TODO`) until it took upstream's
+  // foliojs/fontkit#371, and the shaping memo kept every value but off as one
+  // key, so a second alternate shaped after the first would have been the
+  // first again. The fixture's digits have three alternates under `aalt`.
+  const fonts = fontsWith(readFileSync(FIXTURE));
+  const style = { family: 'Test', size: 16 };
+  const ids = (features) => glyphIds(new TextLayout(fonts, [{ text: '0', features }], style));
+  const plain = ids(undefined)[0];
+  const [first] = ids({ aalt: true });
+  const [second] = ids({ aalt: 2 });
+  const [third] = ids({ aalt: 3 });
+  assert.equal(new Set([plain, first, second, third]).size, 4, 'four glyphs for four requests');
+  assert.equal(ids({ aalt: 1 })[0], first, '1 is the first, as true is');
+  assert.equal(ids(['aalt'])[0], first, 'and so is the array form');
+  assert.equal(ids({ aalt: 9 })[0], first, 'an alternate the glyph has not is the first');
+  assert.equal(ids({ aalt: 0 })[0], plain, '0 is off');
+  // …in any order, since each value is its own key in the memo
+  assert.equal(ids({ aalt: 2 })[0], second);
+  assert.equal(ids({ aalt: true })[0], first);
+});
+
 test('letterSpacing is added after every glyph, and a layout measures, breaks and places carets with it', () => {
   const fonts = fontsWith(readFileSync(join(katexFonts, 'KaTeX_Main-Regular.ttf')));
   const style = { family: 'Test', size: 20 };
