@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.30.3](https://github.com/sidorares/ntk/compare/v8.30.2...v8.30.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **text:** an alternate substitution picks the alternate its feature's value names ([#582](https://github.com/sidorares/ntk/issues/582)) ([9bbf6f4](https://github.com/sidorares/ntk/commit/9bbf6f48d8941810f8c91cff0dcf3fa997839d36))
+
 ## [8.30.2](https://github.com/sidorares/ntk/compare/v8.30.1...v8.30.2) (2026-11-30)
 
 
