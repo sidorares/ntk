@@ -135,7 +135,7 @@ test('an array style is taken as already premultiplied', async () => {
   );
 });
 
-test('gradient stops are premultiplied too', async () => {
+test('a translucent gradient draws as the same colour filled', async () => {
   const pixmap = app.createPixmap({ width: W, height: H, depth: 24 });
   const ctx = pixmap.getContext('2d');
   ctx.fillStyle = 'black';
@@ -148,6 +148,19 @@ test('gradient stops are premultiplied too', async () => {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   near(await centre(ctx), [128, 0, 0], 'flat half-alpha red gradient');
+});
+
+test('an array stop is premultiplied, as an array style is', async () => {
+  const pixmap = app.createPixmap({ width: W, height: H, depth: 24 });
+  const ctx = pixmap.getContext('2d');
+  ctx.fillStyle = 'black';
+  ctx.fillRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, [0.5, 0, 0, 0.5]);
+  g.addColorStop(1, [0.5, 0, 0, 0.5]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  near(await centre(ctx), [128, 0, 0], 'flat half-alpha red gradient from an array');
 });
 
 test('an unparseable colour throws instead of writing garbage', () => {
