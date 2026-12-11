@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.30.4](https://github.com/sidorares/ntk/compare/v8.30.3...v8.30.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **context:** send gradient stops straight, as RENDER reads them ([#585](https://github.com/sidorares/ntk/issues/585)) ([a735293](https://github.com/sidorares/ntk/commit/a735293860fac183f28903cb118e59477b64af91))
+
 ## [8.30.3](https://github.com/sidorares/ntk/compare/v8.30.2...v8.30.3) (2026-12-01)
 
 
