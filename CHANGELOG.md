@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.30.5](https://github.com/sidorares/ntk/compare/v8.30.4...v8.30.5) (2026-12-15)
+
+
+### Bug Fixes
+
+* WM_NAME carries a title past Latin-1 as COMPOUND_TEXT ([#589](https://github.com/sidorares/ntk/issues/589)) ([7fe64f7](https://github.com/sidorares/ntk/commit/7fe64f7d3a4ffff9850adaa5649fab65295ca91d))
+
 ## [8.30.4](https://github.com/sidorares/ntk/compare/v8.30.3...v8.30.4) (2026-12-11)
 
 
