@@ -826,9 +826,13 @@ All return `this` unless noted.
   sends requests for properties that changed, except that a size goes out
   with both axes when either changed: Muffin (Cinnamon) reads a width-only
   request's height as its frame's and grows the window by its title bar
-- `setTitle(title)` — sets both the legacy latin-1 `WM_NAME` and the EWMH
-  UTF-8 `_NET_WM_NAME`, so non-latin titles display correctly under modern
-  window managers
+- `setTitle(title)` — sets both the EWMH UTF-8 `_NET_WM_NAME`, which modern
+  window managers show, and the legacy `WM_NAME` that `xprop`, `xdotool
+  search --name`, `wmctrl -l` and older window managers read. `WM_NAME` is
+  `STRING` when the title is Latin-1 and `COMPOUND_TEXT` otherwise, with each
+  run of characters past U+00FF in a UTF-8 segment, which is how Xlib's
+  `Xutf8TextListToTextProperty` and GTK write it. Control characters other
+  than tab and newline are written as `?` in `WM_NAME`
 - `getContext(name)` — `'2d'`, `'opengl'` or `'x11'`; see the context docs
 - `requestAnimationFrame(cb)` — returns an id, does not return `this`;
   `cancelAnimationFrame(id)` (see above)
@@ -1416,7 +1420,10 @@ The counterparts of the hint setters, for reading other clients' windows:
   [Adopted windows](#adopted-windows)
 - `getProperty(name, { as })` — any property. `as` is `'buffer'` (default,
   `{ type, data }`), `'string'`, or `'numbers'` for 32-bit lists. Resolves
-  to `null` when the property is not set
+  to `null` when the property is not set. `'string'` reads `STRING` as
+  Latin-1, `COMPOUND_TEXT` as Latin-1 with its UTF-8 segments decoded, and
+  anything else as UTF-8; a compound text segment in another ISO 2022
+  charset comes back as Latin-1 bytes
 - `setProperty(name, value, { type, format })` — the write side, and the
   general form of `setTitle`/`setClass`. Strings go out as `UTF8_STRING`,
   arrays of numbers as 32-bit lists; `type` names the property type atom,
