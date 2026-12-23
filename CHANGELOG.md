@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.30.6](https://github.com/sidorares/ntk/compare/v8.30.5...v8.30.6) (2026-12-23)
+
+
+### Bug Fixes
+
+* **text:** the spaces a line ends on hang across the spans they are in ([#599](https://github.com/sidorares/ntk/issues/599)) ([40c9b85](https://github.com/sidorares/ntk/commit/40c9b85965087b1260408fcabf023f88df759d05))
+
 ## [8.30.5](https://github.com/sidorares/ntk/compare/v8.30.4...v8.30.5) (2026-12-15)
 
 
