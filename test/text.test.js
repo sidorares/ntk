@@ -365,6 +365,30 @@ test('a no-break space a line ends on keeps its room; spaces and tabs hang', () 
   assert.equal(width('x\t'), width('x'), 'and a tab');
 });
 
+test('the spaces a line ends on hang across the spans they are in', () => {
+  // only the last span's trailing spaces counted as hanging where a line
+  // filled, so spaces in spans of their own each but the last took room:
+  // a document lays a kept tab out as a space spaced out to its stop, a
+  // span a tab, and `X X\t\tXX` in two letters' room broke after the first
+  // X, where two tabs a line ends on hang (WPT's pre-wrap-tab-005)
+  const fonts = fixedFonts();
+  const style = { family: 'Test', size: 20 };
+  const x = new TextLayout(fonts, 'XX', style).lines[0].width;
+  const lines = (spans) =>
+    new TextLayout(fonts, spans, style, { maxWidth: x + 0.01 }).lines.map((l) => [l.start, l.end]);
+  const spaced = (letterSpacing) => ({ text: ' ', letterSpacing });
+  assert.deepEqual(lines([{ text: 'XX' }, spaced(40), spaced(60), { text: 'XX' }]), [
+    [0, 4],
+    [4, 6]
+  ]);
+  // and a span that ends in spaces after its letters, before one that is all
+  // spaces
+  assert.deepEqual(lines([{ text: 'XX ' }, spaced(60), { text: 'XX' }]), [
+    [0, 4],
+    [4, 6]
+  ]);
+});
+
 test('a space before a zero-width space is in the line, and only the spaces after the last character hang', () => {
   // fontkit shapes a character with no glyph of its own as a space of no
   // advance, so U+200B after a space read as more trailing white space and
