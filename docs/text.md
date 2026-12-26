@@ -410,8 +410,8 @@ another at half strength would show the one under it.
 A colour glyph's ink, `font.glyphExtents` and `layout.coverage()`, is what
 its layers cover between them; `font.outline` and `font.rasterize` are the
 glyph's own outline. The paint graphs of `COLR` version 1 (gradients,
-transforms, blending) are not drawn: such a glyph is its outline, which most
-of those faces leave empty.
+transforms, blending) are not drawn: such a glyph is its own outline, which
+may be empty.
 
 ## API
 
