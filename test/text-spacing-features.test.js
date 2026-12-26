@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url';
 import FontManager from '../lib/text/fontmanager.js';
 import { StaticFontSource } from '../lib/text/fontsource.js';
 import { TextLayout } from '../lib/text/layout.js';
+import { shapeText } from '../lib/text/shape.js';
 
 let hasFontconfig = true;
 try {
@@ -237,6 +238,49 @@ test('a combining mark takes no spacing of its own', needsFonts, (t) => {
   }
   const plain = new TextLayout(fonts, text, style).width;
   assert.equal(new TextLayout(fonts, text, { ...style, letterSpacing: 4 }).width, plain + 4);
+});
+
+test('letter spacing goes after a letter and the marks on it, which stay where they were', () => {
+  // The marks of a cluster are placed from the pen their base left, and the
+  // gap was in it: each moved off its base by the spacing (WPT's
+  // letter-spacing-combining-mark-001). A letter is a grapheme cluster, so
+  // one whose vowel sign takes room of its own has one gap, not two.
+  const font = {
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    spaceAdvance: () => 5,
+    // a letter is 10 wide, an accent sits 6 back over it, and a sign that
+    // takes room is 4
+    shape(text, size, { direction }) {
+      const glyphs = [...text].map((ch) => {
+        const mark = ch === '\u0301';
+        const sign = ch === '\u17b6';
+        return { id: ch.codePointAt(0), ax: mark ? 0 : sign ? 4 : 10, dx: mark ? -6 : 0, dy: 0, codePoints: [ch.codePointAt(0)] };
+      });
+      if (direction === 'rtl') glyphs.reverse();
+      return { font: this, size, direction, glyphs, width: glyphs.reduce((w, g) => w + g.ax, 0) };
+    }
+  };
+  const shaped = (text, spacing, direction) =>
+    shapeText({}, text, { font, size: 20, letterSpacing: spacing, direction }).runs[0];
+  const inked = (run) => {
+    let pen = 0;
+    return run.glyphs.map((g) => {
+      const x = pen + g.dx;
+      pen += g.ax;
+      return x;
+    });
+  };
+  assert.deepEqual(inked(shaped('a\u0301a\u0301b', 0)), [0, 4, 10, 14, 20]);
+  assert.deepEqual(inked(shaped('a\u0301a\u0301b', 7)), [0, 4, 17, 21, 34], 'each mark over its base');
+  assert.equal(shaped('a\u0301a\u0301b', 7).width, 30 + 3 * 7);
+  // Khmer SA and its vowel sign, twice
+  assert.deepEqual(inked(shaped('\u179f\u17b6\u179f\u17b6', 7)), [0, 10, 21, 31], 'a gap a syllable');
+  // right to left the glyphs are in visual order, a mark ahead of its base
+  const hebrew = '\u05d0\u0301\u05d1';
+  const [plain, spaced] = [0, 7].map((by) => shaped(hebrew, by, 'rtl'));
+  assert.deepEqual(plain.glyphs.map((g) => g.ax), [10, 0, 10]);
+  assert.deepEqual(spaced.glyphs.map((g) => g.ax), [17, 0, 17], 'on the right of each letter');
 });
 
 test('shaping does not write to the features object it is given', () => {
