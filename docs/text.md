@@ -641,7 +641,9 @@ and a line the clip hides still counts towards that box. Geometry and hit
 testing (`caretPosition`, `indexAt`, `lines[]`) are relative to that same
 origin.
 
-Line breaking is UAX#14 (`linebreak` package); `\n` forces breaks; a word
+Line breaking is UAX#14 (`linebreak` package), and after any space, whatever
+comes next, as in a browser: `Home / Shop` may wrap at either of its spaces.
+`\n` forces breaks; a word
 wider than `maxWidth` force-breaks at the widest grapheme prefix that fits;
 the spaces and tabs a line ends on are stripped (and don't count against
 `maxWidth` during fitting, CSS-style), each by its own width. There are no
