@@ -13,6 +13,7 @@ import { StaticFontSource } from '../lib/text/fontsource.js';
 import { encodeGlyphItems } from '../lib/text/glyphs.js';
 import { TextLayout } from '../lib/text/layout.js';
 import { embeddingLevels, reorderRuns, shapeText } from '../lib/text/shape.js';
+import { withCharacters } from './helpers/cmap-fixture.js';
 
 let hasFontconfig = true;
 try {
@@ -390,6 +391,44 @@ test('a no-break space a line ends on keeps its room; spaces and tabs hang', () 
   assert.equal(width('x\t'), width('x'), 'and a tab');
 });
 
+test('white space a face has no glyph for is its space, or a fallback\'s, and a non-breaking hyphen its hyphen (issue #649)', () => {
+  // glyph ids of the fixture's, any that differ in width
+  const [A, SPACE, WIDE, HYPHEN] = [11, 72, 14, 16];
+  const layout = (text, ...faces) => {
+    const source = new StaticFontSource();
+    faces.forEach((glyphs, i) => source.add(withCharacters(glyphs), { family: `F${i}` }));
+    source.alias('sans-serif', 'F0');
+    const style = { family: faces.map((_, i) => `F${i}`).join(', '), size: 20 };
+    return new TextLayout(new FontManager({ source }), text, style).lines[0];
+  };
+  const ids = (line) => line.runs.flatMap((r) => r.run.glyphs.map((g) => g.id));
+  // a web font cut down to ASCII has no U+00A0, and none has a tab
+  const ascii = { 0x20: SPACE, 0x61: A };
+  const spaced = layout('a a', ascii);
+  for (const text of ['a\u00a0a', 'a\ta']) {
+    const line = layout(text, ascii);
+    assert.deepEqual(ids(line), [A, SPACE, A], JSON.stringify(text));
+    assert.equal(line.width, spaced.width, JSON.stringify(text));
+    // the text's own character still, which justifying and wrapping go by
+    const codes = line.runs.flatMap((r) => r.run.glyphs.flatMap((g) => g.codePoints));
+    assert.equal(codes[1], text.charCodeAt(1));
+  }
+  // its own glyph for one wins
+  assert.deepEqual(ids(layout('a\u00a0a', { ...ascii, 0xa0: WIDE })), [A, WIDE, A]);
+  // and a face with no space at all takes the next one's
+  for (const text of ['a a', 'a\u00a0a', 'a\ta']) {
+    assert.deepEqual(ids(layout(text, { 0x61: A }, { 0x20: SPACE })), [A, SPACE, A], JSON.stringify(text));
+  }
+  // where none has one it is the missing glyph, as it was
+  assert.deepEqual(ids(layout('a a', { 0x61: A })), [A, 0, A]);
+  // the breaking hyphen is a non-breaking one to look at, and the face's own
+  // is as long and as high as its text wants it
+  const hyphened = { 0x61: A, 0x2010: HYPHEN };
+  assert.deepEqual(ids(layout('a\u2011a', hyphened, { 0x2011: WIDE })), [A, HYPHEN, A]);
+  assert.deepEqual(ids(layout('a\u2011a', { ...hyphened, 0x2011: WIDE })), [A, WIDE, A]);
+  assert.deepEqual(ids(layout('a\u2011a', { 0x61: A }, { 0x2011: WIDE })), [A, WIDE, A]);
+});
+
 test('the spaces a line ends on hang across the spans they are in', () => {
   // only the last span's trailing spaces counted as hanging where a line
   // filled, so spaces in spans of their own each but the last took room:
@@ -419,7 +458,8 @@ test('a tab hangs by its own width where a line is filled', () => {
   // character: a tab the face sets wider counted against the word before it,
   // which went to the next line, or was cut, with room for it (issue #598)
   const source = new StaticFontSource();
-  source.add(readFileSync(new URL('./fixtures/MonelogicsSubset[wght].ttf', import.meta.url)), { family: 'Test' });
+  // with a glyph of its own for a tab: one with none sets it as its space
+  source.add(withCharacters({ 0x09: 75, 0x20: 72, 0x6e: 16 }), { family: 'Test' });
   source.alias('sans-serif', 'Test');
   const fonts = new FontManager({ source });
   const style = { family: 'Test', size: 20 };

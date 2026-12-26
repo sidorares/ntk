@@ -52,6 +52,9 @@ layout.draw(ctx, 16, 60);
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph. A private-use character is looked for the
    same way, unless the style [says otherwise](#private-use-characters).
+   A no-break space or a tab the face has no glyph for is set as its space,
+   and a non-breaking hyphen as its hyphen. A space it has none for is the
+   next face's that has one.
    A letter written as a base and combining marks, as macOS writes file
    names, stays in a face that lacks one of the marks and has the letter as
    one character: `e` and U+0301 are set as its `é`. The glyph's
