@@ -98,6 +98,23 @@ test('parseSvgPath zero-radius arc degrades to a line', () => {
   assert.deepEqual(cmds[1], { type: 'L', x: 10, y: 10 });
 });
 
+test('parseSvgPath stops at data after a close that is no command', () => {
+  // A close takes no numbers, so there is nothing for these to repeat: each
+  // used to push closes until the heap ran out (issue #591).
+  const closed = [
+    { type: 'M', x: 0, y: 0 },
+    { type: 'L', x: 3, y: -4 },
+    { type: 'Z' },
+  ];
+  for (const rest of ['# suffix', '5', ' 5 5', '-1', '.', ' # L 9 9']) {
+    assert.deepEqual(parseSvgPath(`M 0 0 L 3 -4 Z${rest}`), closed, `Z${rest}`);
+    assert.deepEqual(parseSvgPath(`M 0 0 L 3 -4 z${rest}`), closed, `z${rest}`);
+  }
+  // white space and a command after it still go on
+  assert.deepEqual(parseSvgPath('M 0 0 L 3 -4 Z \n'), closed);
+  assert.deepEqual(parseSvgPath('M 0 0 L 3 -4 Z L 1 1'), [...closed, { type: 'L', x: 1, y: 1 }]);
+});
+
 test('parseSvgPath ignores trailing garbage without throwing', () => {
   const cmds = parseSvgPath('M0 0 L10 0 !!!');
   assert.deepEqual(
