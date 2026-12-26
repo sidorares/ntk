@@ -1517,3 +1517,97 @@ test('Font: an empty glyph at the end of a WOFF glyph table has an empty box', (
   const a = font.fk.glyphForCodePoint(0x41).cbox;
   assert.ok(a.maxX > a.minX, `and a drawn glyph keeps its own: ${JSON.stringify(a)}`);
 });
+
+test('TextLayout: a word of a joining script keeps its forms where a line cuts it, and across a soft hyphen', () => {
+  // CSS Text 3, 5.1: a word broken at no place of its own, or at a hyphen, is
+  // shaped as though it were whole. Each side was shaped alone, so the letter
+  // a line ended on took its final form and the next line's first its initial
+  // one, as two words' would (WPT's overflow-wrap-shaping-001,
+  // line-break-shaping-001, word-break-break-all-004, hyphens-shaping-001).
+  // And a soft hyphen took a word apart on one line as well.
+  //
+  // A face of beh, which joins both ways, alef, which joins the letter before
+  // it alone, and the lam-alef ligature; a glyph's id is the character, and
+  // its form 1 where it joins the one before and 2 where it joins the one after
+  const [BEH, ALEF, LAM] = ['\u0628', '\u0627', '\u0644'];
+  const passed = (ch) => ch === '\u00ad';
+  const joinsNext = (ch) => ch === BEH || ch === LAM || ch === '\u200d';
+  const joinsPrevious = (ch) => joinsNext(ch) || ch === ALEF;
+  const font = {
+    key: 'joining stub',
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    spaceAdvance: () => 5,
+    mayKern: () => false,
+    shape(text, size, { direction }) {
+      const chars = [...text];
+      const beside = (i, step) => {
+        do i += step;
+        while (passed(chars[i]));
+        return chars[i];
+      };
+      const glyphs = [];
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const before = beside(i, -1);
+        const hidden = passed(ch) || ch === '\u200d';
+        const ligates = ch === LAM && chars[i + 1] === ALEF;
+        const after = beside(ligates ? i + 1 : i, 1);
+        const form = hidden
+          ? 'none'
+          : `${ligates ? 'la' : ch}${joinsPrevious(ch) && joinsNext(before ?? '') ? 1 : ''}${!ligates && joinsNext(ch) && joinsPrevious(after ?? '') ? 2 : ''}`;
+        glyphs.push({
+          id: form,
+          ax: hidden ? 0 : ligates ? 15 : 10,
+          dx: 0,
+          dy: 0,
+          codePoints: (ligates ? [ch, ALEF] : [ch]).map((c) => c.codePointAt(0))
+        });
+        if (ligates) i++;
+      }
+      if (direction === 'rtl') glyphs.reverse();
+      return { font: this, size, direction, glyphs, width: glyphs.reduce((w, g) => w + g.ax, 0) };
+    }
+  };
+  const forms = (content, options) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }, options).lines.map(
+      (line) =>
+        line.runs
+          .flatMap((r) => r.run.glyphs.map((g) => g.id))
+          .reverse()
+          .filter((id) => id !== 'none')
+    );
+  const word = BEH.repeat(4);
+  assert.deepEqual(forms(word), [[`${BEH}2`, `${BEH}12`, `${BEH}12`, `${BEH}1`]], 'whole');
+  assert.deepEqual(
+    forms(word, { maxWidth: 20 }),
+    [
+      [`${BEH}2`, `${BEH}12`],
+      [`${BEH}12`, `${BEH}1`]
+    ],
+    'cut in two'
+  );
+  assert.deepEqual(
+    forms(BEH + ALEF + BEH + BEH, { maxWidth: 20 }),
+    [
+      [`${BEH}2`, `${ALEF}1`],
+      [`${BEH}2`, `${BEH}1`]
+    ],
+    'after a letter that joins nothing after it'
+  );
+  // a ligature over the cut: either half joins the other
+  assert.deepEqual(
+    forms(BEH + LAM + ALEF, { maxWidth: 10 }),
+    [[`${BEH}2`], [`${LAM}12`], [`${ALEF}1`]],
+    'a ligature cut in two'
+  );
+  const soft = `${BEH}${BEH}\u00ad${BEH}`;
+  assert.deepEqual(forms(soft), [[`${BEH}2`, `${BEH}12`, `${BEH}1`]], 'a soft hyphen on one line');
+  assert.deepEqual(
+    forms([{ text: BEH + BEH }, { text: '\u00ad' }, { text: BEH }]),
+    [[`${BEH}2`, `${BEH}12`, `${BEH}1`]],
+    'in a span of its own'
+  );
+  const wrapped = forms([{ text: soft, hyphen: '' }], { maxWidth: 20 });
+  assert.deepEqual(wrapped, [[`${BEH}2`, `${BEH}12`], [`${BEH}1`]], 'and wrapped at');
+});
