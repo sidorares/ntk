@@ -145,6 +145,31 @@ test('shapeText splits mixed-direction text into level runs', needsFonts, () => 
   assert.equal(shaped.runs[0].text.trim(), 'abc');
 });
 
+test('a line may break after any space, whatever comes next', () => {
+  // UAX #14 keeps a space with a `!`, a `/` or a closing bracket after it,
+  // and a browser breaks there
+  const fonts = fixedFonts(['KaTeX_Typewriter-Regular.ttf']);
+  const style = { family: 'Test', size: 20 };
+  const ch = new TextLayout(fonts, 'x', style, {}).lines[0].width;
+  const lines = (text, chars, spans = text) => {
+    const layout = new TextLayout(fonts, spans, style, { maxWidth: ch * chars + 0.01, overflowWrap: 'normal' });
+    return layout.lines.map((line) => text.slice(line.start, line.end).trimEnd());
+  };
+  for (const mark of ['!', '?', '/', ')', ']', '}', ',', '.', ':', ';']) {
+    assert.deepEqual(lines(`abc ${mark}de fg`, 4), ['abc', `${mark}de`, 'fg'], mark);
+    assert.deepEqual(lines(`abc ${mark} de`, 4), ['abc', `${mark} de`], mark);
+  }
+  assert.deepEqual(lines('Home / Shop', 5), ['Home', '/', 'Shop']);
+  assert.deepEqual(lines('a  \t! b', 1), ['a', '!', 'b']);
+  // none before a mark with no space, none inside a word, and no line of its
+  // own for a forced break after a space
+  assert.deepEqual(lines('ab!) cd', 1), ['ab!)', 'cd']);
+  assert.deepEqual(lines('ab \ncd', 9), ['ab', 'cd']);
+  // nor inside a group that does not wrap
+  const nowrap = {};
+  assert.deepEqual(lines('ab /cd /ef', 1, [{ text: 'ab /cd', nowrap }, { text: ' /ef' }]), ['ab /cd', '/ef']);
+});
+
 test('a line that wraps at a soft hyphen ends in a hyphen, which it has room for', () => {
   // a monospace face, so a line's width counts its characters
   const fonts = fixedFonts(['KaTeX_Typewriter-Regular.ttf']);
