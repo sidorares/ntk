@@ -1682,6 +1682,42 @@ test('TextLayout: a ligature runs across spans shaped alike, drawn by the one it
   assert.deepEqual(ids(spans('of', { text: 'f', shapeApart: true }, 'ice')), ['o', 'f', 'f', 'i', 'c', 'e']);
 });
 
+test('TextLayout: the spacing of a withinLine span is between two letters of a line, and none at its end', () => {
+  // CSS's `text-autospace` puts room between an ideograph and a letter beside
+  // it on one line (CSS Text 4, 6.4): counted at the line's end, the last
+  // ideograph that fits went to the next one (WPT's text-autospace-break-001)
+  const fonts = fixedFonts();
+  const style = { family: 'Test', size: 16 };
+  const HAN = '\u56fd';
+  const spaced = { text: HAN, letterSpacing: 4, kernAcross: true, withinLine: true };
+  const lay = (content, options) => new TextLayout(fonts, content, style, options);
+  const one = lay(HAN).width;
+  const x = lay('x').width;
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a}, not ${b}`);
+
+  // on one line it is there
+  const whole = lay([{ text: HAN }, spaced, { text: 'x' }]);
+  near(whole.width, 2 * one + 4 + x, 'the line');
+  near(whole.caretPosition(2).x, 2 * one + 4, 'the letter after it');
+  // two ideographs fit in the room of two, where the line ends after them
+  const broken = lay([{ text: HAN }, spaced, { text: 'x' }], { maxWidth: 2 * one + 1, align: 'right' });
+  assert.deepEqual(
+    broken.lines.map((line) => [line.start, line.end]),
+    [
+      [0, 2],
+      [2, 3]
+    ]
+  );
+  near(broken.lines[0].width, 2 * one, 'the first line');
+  near(broken.lines[0].x, 1, 'and it is set against the edge by that');
+  near(broken.lines[0].advance, 2 * one + 4, 'what goes on after it on the line is after its room');
+  // an element's letter spacing is after its every letter
+  const own = lay([{ text: HAN }, { ...spaced, withinLine: false }, { text: 'x' }], { maxWidth: 2 * one + 4.5 });
+  near(own.lines[0].width, 2 * one + 4, 'letter spacing');
+  // and the paragraph's shaped runs are as they were for its next layout
+  near(lay([{ text: HAN }, spaced, { text: 'x' }]).width, whole.width, 'laid out again');
+});
+
 test('TextLayout: a word of a joining script keeps its forms where a line cuts it, and across a soft hyphen', () => {
   // CSS Text 3, 5.1: a word broken at no place of its own, or at a hyphen, is
   // shaped as though it were whole. Each side was shaped alone, so the letter

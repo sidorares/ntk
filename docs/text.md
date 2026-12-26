@@ -51,6 +51,11 @@ layout.draw(ctx, 16, 60);
    by for the next face that has the character, and where none has it the
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph.
+   A letter written as a base and combining marks, as macOS writes file
+   names, stays in a face that lacks one of the marks and has the letter as
+   one character: `e` and U+0301 are set as its `é`. The glyph's
+   `codePoints` are still the two, and a caret goes before the letter or
+   after its marks. A face with the marks sets them itself.
 4. **Shape** — [fontkit](https://www.npmjs.com/package/fontkit) applies
    OpenType GSUB/GPOS: kerning, ligatures, contextual forms for complex
    scripts (Arabic joining etc.). RTL runs come back in visual order.
@@ -90,6 +95,12 @@ XRender glyph ids are client-assigned, and ntk exploits that:
   draws through the same memo, so repainting a label shapes it once, not
   once per frame. The memo is LRU-bounded (4000 entries): on overflow the
   least-recently-used half is dropped, so what is on screen stays shaped.
+  Words are shaped together only in a face with a rule that goes on past a
+  space — a ligature of two words, a context that reaches the word before —
+  and only the words it changes: a line that ends between two of them shapes
+  each apart, as a browser does. A face's GSUB and GPOS say once whether it
+  has any (`lib/text/spaces.js`), and nearly none has. An AAT face, one with
+  a `morx` table, is not read for them.
 - A paragraph's layout up to the line fill is kept as well: its spans with
   their faces resolved, its bidi levels, and its text cut into shaped UAX#14
   tokens. None of that depends on the width, so a layout of the same
@@ -569,11 +580,11 @@ container's left side.
 `justify` sets lines to fill `maxWidth`, what each leaves of it shared
 equally among its word separators — each space and no-break space a
 glyph's advance wider, the white space a line ends on hanging and taking
-none, as CSS Text 3 has `text-justify: auto` for the scripts that space
-their words. `true` justifies every line but the paragraph's last and each
+none — and between two letters where either is Chinese or Japanese, which
+space no words, as browsers set CSS Text 3's `text-justify: auto`. `true` justifies every line but the paragraph's last and each
 a forced break ends — a line feed, a carriage return or U+2029; a line
 separator, U+2028, is not one — as `text-align: justify` does; `'last'`
-justifies only those, and `'all'` every line. A line with no separator, or
+justifies only those, and `'all'` every line. A line with nowhere to put it, or
 none of the width to spare, keeps `align`'s place, as the lines not
 justified do; a line an ellipsis ends is not justified. The breaks are the
 ones the layout makes at its width: justification comes after them, so a
@@ -582,7 +593,8 @@ the shaping it kept, and not shaped again. The runs of a justified line
 carry the wider advances, so `caretPosition`, `indexAt`, `draw` and
 `coverage` all see the spacing. `fonts.justifies` is true where `layout`
 takes the option, which a caller that justifies text some other way for an
-engine without it can ask.
+engine without it can ask, and `fonts.justifiesIdeographs` where it spaces
+those letters.
 
 `wrap: false` lays the text out a line to each forced break however wide
 it is — CSS's `white-space: nowrap` or `pre` — and with
