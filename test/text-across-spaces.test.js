@@ -137,6 +137,21 @@ describe('shaping across spaces', () => {
     for (const tag of ['calt', 'ccmp', 'init']) assert.equal(reaches(tag), true, tag);
   });
 
+  test('only words that begin and end as a rule has them are shaped together', () => {
+    const manager = fontsWith(withLayoutTables({ GSUB: { features: { liga: [0] }, lookups: RULES.GSUB.lookups.slice(0, 1) } }));
+    const shaped = [];
+    const { _shapeCached } = manager;
+    manager._shapeCached = function (text, ...rest) {
+      shaped.push(text);
+      return _shapeCached.call(this, text, ...rest);
+    };
+    // an `l` after a space, of `ga lo`, and no `a` before it
+    layout('and he led on long nodes', {}, STYLE, manager);
+    assert.deepEqual(shaped.filter((t) => t.trim().includes(' ')), []);
+    layout('sang ga lo', {}, STYLE, manager);
+    assert.deepEqual([...new Set(shaped.filter((t) => t.trim().includes(' ')))], ['ga lo']);
+  });
+
   test('a face with no such rule is asked once, and shapes no words together', () => {
     const manager = fontsWith(readFileSync(FIXTURE));
     const shaped = [];
