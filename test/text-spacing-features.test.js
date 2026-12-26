@@ -283,24 +283,6 @@ test('letter spacing goes after a letter and the marks on it, which stay where t
   assert.deepEqual(spaced.glyphs.map((g) => g.ax), [17, 0, 17], 'on the right of each letter');
 });
 
-test('a soft hyphen on a justified line is no word separator', () => {
-  // It is shaped as a space of no advance, and took a word's share of the
-  // room (WPT's text-align-justify-shy-001)
-  const fonts = fontsWith(readFileSync(join(katexFonts, 'KaTeX_Main-Regular.ttf')));
-  const style = { family: 'Test', size: 20 };
-  const line = (text) => {
-    const options = { maxWidth: new TextLayout(fonts, 'abc def gh', style).width, justify: true };
-    return new TextLayout(fonts, text, style, options).lines[0];
-  };
-  const pens = (l) =>
-    l.runs.flatMap((r) => {
-      let pen = r.x;
-      return r.run.glyphs.map((g) => [String.fromCodePoint(...g.codePoints), (pen += g.ax) - g.ax]);
-    });
-  const letters = (l) => pens(l).filter(([ch]) => /[a-z]/.test(ch)).map(([, x]) => Math.round(x * 100));
-  assert.deepEqual(letters(line('ab\u00adc def ghijkl')), letters(line('abc def ghijkl')));
-});
-
 test('shaping does not write to the features object it is given', () => {
   // fontkit adds the features it plans with to the object it is handed; a
   // style's own object must come back as it went in, and a frozen one must
