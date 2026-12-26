@@ -846,6 +846,31 @@ test('dominant-baseline moves the baseline; a span hidden or shown, and its own 
   assert.deepEqual(runs(ctx).map((r) => [r.text, r.x, r.y, r.fill]), [['b', 5, 53, 'blue']]);
 });
 
+test('baseline-shift moves a span, by its own font and on top of the spans around it', () => {
+  const at = (inner, attributes = '') => {
+    const ctx = mockCtx();
+    new SvgView(null)
+      .setSvg(`<svg width="100" height="100"><text x="0" y="50" font-size="10" ${attributes}>${inner}</text></svg>`)
+      .draw(ctx, 0, 0, 100, 100);
+    return Object.fromEntries(runs(ctx).map((r) => [r.text, r.y]));
+  };
+  // half the font's height, an em's here, up and down; and what comes after
+  // the span is on the line
+  assert.deepEqual(at('a<tspan baseline-shift="super">b</tspan>c'), { a: 50, b: 45, c: 50 });
+  assert.deepEqual(at('a<tspan style="baseline-shift: sub">b</tspan>'), { a: 50, b: 55 });
+  // a length, and a percentage of the span's own size
+  assert.deepEqual(at('a<tspan baseline-shift="3px">b</tspan><tspan baseline-shift="-2">c</tspan>'), { a: 50, b: 47, c: 52 });
+  assert.deepEqual(at('a<tspan baseline-shift="50%" font-size="4">b</tspan>'), { a: 50, b: 48 });
+  assert.deepEqual(at('a<tspan baseline-shift="super" font-size="4">b</tspan>'), { a: 50, b: 48 });
+  // one in another adds to it, and the text's own moves all of it
+  assert.deepEqual(at('a<tspan baseline-shift="super">b<tspan baseline-shift="1">c</tspan>d</tspan>'), { a: 50, b: 45, c: 44, d: 45 });
+  assert.deepEqual(at('a<tspan>b</tspan>', 'baseline-shift="4"'), { a: 46, b: 46 });
+  // beside `dy`, which moves what comes after as well, and an alignment
+  assert.deepEqual(at('a<tspan dy="3" baseline-shift="5">b</tspan>c'), { a: 50, b: 48, c: 53 });
+  assert.deepEqual(at('<tspan baseline-shift="5" alignment-baseline="central">b</tspan>'), { b: 48 });
+  assert.deepEqual(at('a<tspan baseline-shift="baseline">b</tspan><tspan baseline-shift="x">c</tspan>'), { a: 50, b: 50, c: 50 });
+});
+
 test('paint scan: a span in a paint of its own makes the text multi', () => {
   const one = new SvgView(null).setSvg('<svg><text fill="red">a<tspan>b</tspan></text></svg>');
   assert.equal(one.paintKind, 'mono');
@@ -1222,6 +1247,45 @@ test('a clipPath of more than one shape is their union: a coverage on one surfac
   const clips = of(bare.calls, 'clip');
   assert.deepEqual(clips.map((c) => [landed(c[1], c[2]), c[3]]), [[[10, 10, 90, 90], 'nonzero']]);
   assert.equal(of(bare.calls, 'fill').length, 1);
+});
+
+test('in a luminance mask, a mark cut by a clip of more than one shape hides what is under it, then adds its luminance', () => {
+  // issue #596: drawn on a surface of its own, a black mark hid nothing and
+  // added nothing, and the mask was as if it were not there
+  const { made, surface } = surfaces();
+  clipped(
+    '<clipPath id="k"><rect x="10" y="10" width="20" height="20"/><rect x="10" y="60" width="20" height="20"/></clipPath>' +
+      '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">' +
+      '<rect width="100" height="100" fill="white"/>' +
+      '<rect width="100" height="100" fill="#808080" fill-opacity="0.5" opacity="0.5" clip-path="url(#k)"/></mask>' +
+      '<rect width="100" height="100" fill="green" mask="url(#m)"/>',
+    100,
+    { surface }
+  );
+  const [, mask, coverage, light, cut] = made;
+  assert.equal(made.length, 5);
+  const grey = 0x80 / 255;
+  // each at the mark's own alpha, on a surface with nothing under it
+  assert.deepEqual(of(coverage.ctx.calls, 'fill').map((f) => [f[3], f[4], f[6]]), [['rgba(0, 0, 0, 1)', 0.5, 'source-over']]);
+  assert.deepEqual(
+    of(light.ctx.calls, 'fill').map((f) => [f[3], f[4], f[6]]),
+    [
+      ['rgba(0, 0, 0, 1)', 0.5, 'destination-out'],
+      [`rgba(0, 0, 0, ${(0.2125 + 0.7154 + 0.0721) * grey})`, 0.5, 'lighter']
+    ]
+  );
+  // both cut to the clip, and composited at the group's opacity
+  for (const s of [coverage, light]) {
+    assert.deepEqual(of(s.ctx.calls, 'drawImage').map((d) => [d[1], d[5]]), [[cut, 'destination-in']]);
+  }
+  assert.deepEqual(
+    of(mask.ctx.calls, 'drawImage').map((d) => [d[1], d[2], d[3], d[4], d[5]]),
+    [
+      [coverage, 10, 10, 0.5, 'destination-out'],
+      [light, 10, 10, 0.5, 'lighter']
+    ]
+  );
+  assert.ok(made.every((s) => s.destroyed));
 });
 
 test('a text in a clipPath cuts by its glyphs, whatever its fill', () => {

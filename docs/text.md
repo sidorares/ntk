@@ -51,6 +51,11 @@ layout.draw(ctx, 16, 60);
    by for the next face that has the character, and where none has it the
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph.
+   A letter written as a base and combining marks, as macOS writes file
+   names, stays in a face that lacks one of the marks and has the letter as
+   one character: `e` and U+0301 are set as its `é`. The glyph's
+   `codePoints` are still the two, and a caret goes before the letter or
+   after its marks. A face with the marks sets them itself.
 4. **Shape** — [fontkit](https://www.npmjs.com/package/fontkit) applies
    OpenType GSUB/GPOS: kerning, ligatures, contextual forms for complex
    scripts (Arabic joining etc.). RTL runs come back in visual order.
@@ -90,6 +95,12 @@ XRender glyph ids are client-assigned, and ntk exploits that:
   draws through the same memo, so repainting a label shapes it once, not
   once per frame. The memo is LRU-bounded (4000 entries): on overflow the
   least-recently-used half is dropped, so what is on screen stays shaped.
+  Words are shaped together only in a face with a rule that goes on past a
+  space — a ligature of two words, a context that reaches the word before —
+  and only the words it changes: a line that ends between two of them shapes
+  each apart, as a browser does. A face's GSUB and GPOS say once whether it
+  has any (`lib/text/spaces.js`), and nearly none has. An AAT face, one with
+  a `morx` table, is not read for them.
 - A paragraph's layout up to the line fill is kept as well: its spans with
   their faces resolved, its bidi levels, and its text cut into shaped UAX#14
   tokens. None of that depends on the width, so a layout of the same
@@ -228,9 +239,9 @@ hand-build runs and get the whole wire-efficiency story above without
 shaping:
 
 ```js
-positioned = [{ run, x, y, textRendering }, …]  // visual order; textRendering optional
-run        = { font, size, glyphs }             // a Font and a pixel size
-glyphs     = [{ id, ax, dx, dy }, …]            // drawing order
+positioned = [{ run, x, y, textRendering, palette }, …]  // visual order; the last two optional
+run        = { font, size, glyphs }                      // a Font and a pixel size
+glyphs     = [{ id, ax, dx, dy }, …]                     // drawing order
 ```
 
 - `x`, `y` — the run's baseline origin, in the context's **user space**:
@@ -254,6 +265,8 @@ glyphs     = [{ id, ax, dx, dy }, …]            // drawing order
   passes.
 - `textRendering` (per run) overrides the bitmap/vector routing, as
   [above](#textrendering).
+- `palette` (per run) is what a colour font's glyphs are painted in: see
+  [Colour fonts](#colour-fonts).
 - `op` is an XRender op (`ctx.Render.PictOp.Over` for normal text), and it
   is the call's own: `ctx.globalCompositeOperation` does not override it.
   `fillText` and `TextLayout.draw` pass the op that
@@ -371,6 +384,46 @@ A solid from `createSolidPicture` works as it always has. It is the one to
 take where you need a picture that outlives the call, such as a source for
 your own `Render` requests.
 
+## Colour fonts
+
+A face with `COLR` and `CPAL` tables (version 0) has glyphs that are stacks
+of its own outlines, each filled with a colour of a palette the face
+carries, or with the text's own colour. They are drawn so wherever text is:
+`fillText`, `TextLayout.draw` and `ctx.drawGlyphs`. A glyph with no layers is
+drawn in the text's colour as in any other face.
+
+A span's `palette`, or a positioned run's, says which colours:
+
+```js
+app.fonts.layout([{ text: '🂡', palette: { base: 1, colors: { 0: 'gold' } } }], style);
+```
+
+- `base` — a palette's index, or `'light'` or `'dark'` for the first the face
+  says is for text on such a background. The first palette stands for one the
+  face does not have, and for no `base`.
+- `colors` — an entry's index → the colour to put in its place, a CSS colour
+  or a premultiplied `[r, g, b, a]`. An index past the palette's end is
+  passed over.
+
+It is kept by its identity, like a run: draw with the same object again
+rather than one made per frame, and do not change one that has been drawn
+with. `font.colorGlyphs` is `null` for a face with no such glyphs, and
+otherwise has the face's `palettes`, `[{ colors, light, dark }]`.
+
+Each layer is a glyph of the face, uploaded once a size and shared by every
+colour, so a colour glyph costs one `CompositeGlyphs` a layer and a line of
+text around one is drawn before it and after it. Where the text is not
+simply painted over what is there — under a `globalAlpha`, or an op other
+than `source-over` — a call with colour glyphs in it is drawn on a surface
+and that composited, so it fades as one picture: a layer drawn through
+another at half strength would show the one under it.
+
+A colour glyph's ink, `font.glyphExtents` and `layout.coverage()`, is what
+its layers cover between them; `font.outline` and `font.rasterize` are the
+glyph's own outline. The paint graphs of `COLR` version 1 (gradients,
+transforms, blending) are not drawn: such a glyph is its own outline, which
+may be empty.
+
 ## API
 
 ### `app.fonts` → FontManager
@@ -406,7 +459,9 @@ through a pluggable FontSource (`new FontManager({ source })`) — see
 
 `familyName`, `postscriptName`, `unitsPerEm`, `metrics(size)` →
 `{ ascent, descent, lineGap, lineHeight, capHeight, xHeight }` (px,
-descent positive-down), `hasGlyph(cp)`, `glyphIdFor(cp)` → `number | null`
+descent positive-down; the ascent, descent and line gap are `hhea`'s, or
+`OS/2`'s typographic ones where the face sets `USE_TYPO_METRICS`),
+`hasGlyph(cp)`, `glyphIdFor(cp)` → `number | null`
 (unshaped cmap lookup — see [Glyph runs](#glyph-runs)),
 `shape(text, size, opts)`, `advanceOf(glyphId, size)` (nominal unshaped
 advance, px), `rasterize(glyphId, size)`.
@@ -525,11 +580,11 @@ container's left side.
 `justify` sets lines to fill `maxWidth`, what each leaves of it shared
 equally among its word separators — each space and no-break space a
 glyph's advance wider, the white space a line ends on hanging and taking
-none, as CSS Text 3 has `text-justify: auto` for the scripts that space
-their words. `true` justifies every line but the paragraph's last and each
+none — and between two letters where either is Chinese or Japanese, which
+space no words, as browsers set CSS Text 3's `text-justify: auto`. `true` justifies every line but the paragraph's last and each
 a forced break ends — a line feed, a carriage return or U+2029; a line
 separator, U+2028, is not one — as `text-align: justify` does; `'last'`
-justifies only those, and `'all'` every line. A line with no separator, or
+justifies only those, and `'all'` every line. A line with nowhere to put it, or
 none of the width to spare, keeps `align`'s place, as the lines not
 justified do; a line an ellipsis ends is not justified. The breaks are the
 ones the layout makes at its width: justification comes after them, so a
@@ -538,7 +593,8 @@ the shaping it kept, and not shaped again. The runs of a justified line
 carry the wider advances, so `caretPosition`, `indexAt`, `draw` and
 `coverage` all see the spacing. `fonts.justifies` is true where `layout`
 takes the option, which a caller that justifies text some other way for an
-engine without it can ask.
+engine without it can ask, and `fonts.justifiesIdeographs` where it spaces
+those letters.
 
 `wrap: false` lays the text out a line to each forced break however wide
 it is — CSS's `white-space: nowrap` or `pre` — and with
@@ -585,10 +641,13 @@ and a line the clip hides still counts towards that box. Geometry and hit
 testing (`caretPosition`, `indexAt`, `lines[]`) are relative to that same
 origin.
 
-Line breaking is UAX#14 (`linebreak` package); `\n` forces breaks; a word
+Line breaking is UAX#14 (`linebreak` package), and after any space, whatever
+comes next, as in a browser: `Home / Shop` may wrap at either of its spaces.
+`\n` forces breaks; a word
 wider than `maxWidth` force-breaks at the widest grapheme prefix that fits;
 the spaces and tabs a line ends on are stripped (and don't count against
-`maxWidth` during fitting, CSS-style). A no-break space is not stripped:
+`maxWidth` during fitting, CSS-style), each by its own width. There are no
+tab stops: a tab is as wide as the face's glyph for one, or a space. A no-break space is not stripped:
 CSS measures it at the end of a line as anywhere else.
 
 #### Line boxes and leading

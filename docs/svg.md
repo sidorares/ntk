@@ -198,7 +198,9 @@ browser does for vertical and right-to-left writing:
 - **Baselines.** `dominant-baseline`, inherited, and `alignment-baseline` on
   a span: `central`, `middle`, `hanging`, `mathematical` and the text edges,
   from the font's ascent and descent where the context's `measureText` says
-  them and from an em's proportions where it does not.
+  them and from an em's proportions where it does not. `baseline-shift` moves
+  a span besides, on top of the spans around it: `super` and `sub` by half its
+  font's height, a length, or a percentage of its font size.
 - **Size.** Glyphs are set at the size they are drawn. On ntk's own context,
   whose glyphs are rasterized at the size they are shaped at and do not
   scale with the transform, the transform's scale goes into the font size;
@@ -266,6 +268,9 @@ drawn: the element on a surface, and the clip's coverage on a second, from
 `opts.surface` or `app.createSurface` — see [Masks](#masks). Where there is
 none, the element is cut to the outlines of all its shapes as one path,
 which is their union wherever they do not overlap, and to a text's box.
+In a luminance mask such an element is drawn twice, its alpha and then its
+luminance, each on a surface cut to the clip, so that a black one hides what
+is under it there too.
 
 A `clip-path` naming something that is not there, or not a clipPath, cuts
 nothing, and so does one naming a clipPath that is `display: none` itself,
