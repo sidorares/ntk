@@ -389,6 +389,33 @@ test('the spaces a line ends on hang across the spans they are in', () => {
   ]);
 });
 
+test('a tab hangs by its own width where a line is filled', () => {
+  // the white space a word ends in was taken off it at a space's width a
+  // character: a tab the face sets wider counted against the word before it,
+  // which went to the next line, or was cut, with room for it (issue #598)
+  const source = new StaticFontSource();
+  source.add(readFileSync(new URL('./fixtures/MonelogicsSubset[wght].ttf', import.meta.url)), { family: 'Test' });
+  source.alias('sans-serif', 'Test');
+  const fonts = new FontManager({ source });
+  const style = { family: 'Test', size: 20 };
+  const advance = (text) => new TextLayout(fonts, `${text}n`, style).lines[0].width - new TextLayout(fonts, 'n', style).lines[0].width;
+  assert.ok(advance('\t') > advance(' ') + 1, 'the face sets a tab wider than a space');
+  const lines = (text, maxWidth, options) =>
+    new TextLayout(fonts, text, style, { maxWidth, ...options }).lines.map((l) => text.slice(l.start, l.end));
+  const width = (text) => new TextLayout(fonts, text, style).lines[0].width + 0.01;
+  assert.deepEqual(lines('nn\tnn', width('nn')), ['nn\t', 'nn']);
+  // every one a line ends on, as WPT's pre-wrap-tab-005 and Chrome have it
+  assert.deepEqual(lines('nn\t\tnn', width('nn')), ['nn\t\t', 'nn']);
+  assert.deepEqual(lines('n nn \t nn', width('n nn')), ['n nn \t ', 'nn']);
+  assert.deepEqual(lines('n nn \t  \t nn', width('n nn')), ['n nn \t  \t ', 'nn']);
+  // one inside the line takes its room
+  assert.deepEqual(lines('n\tnn', width('n\tnn')), ['n\tnn']);
+  assert.deepEqual(lines('n\tnn', width('n\tnn') - 1), ['n\t', 'nn']);
+  // right-to-left, where the glyphs are in visual order
+  assert.deepEqual(lines('nn\tnn', width('nn'), { direction: 'rtl' }), ['nn\t', 'nn']);
+  assert.deepEqual(lines('\u202enn\tnn', width('\u202enn')), ['\u202enn\t', 'nn']);
+});
+
 test('a space before a zero-width space is in the line, and only the spaces after the last character hang', () => {
   // fontkit shapes a character with no glyph of its own as a space of no
   // advance, so U+200B after a space read as more trailing white space and
