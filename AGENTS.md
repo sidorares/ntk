@@ -128,6 +128,8 @@ lib/text/fontsource.js     pluggable FontSource seam and the font-spec
                            resolver: FontconfigFontSource
                            (default), StaticFontSource (data-based, browser-
                            safe), process-wide default override
+lib/text/precomposed.js       a letter and its combining marks as the one character
+                           a face has for them, where it lacks a mark
 lib/text/font.js           Font: fontkit face — metrics, coverage, shaping
 lib/text/brotlidictionary.js  imported ahead of fontkit: a require.cache
                            stand-in that keeps brotli's static dictionary
