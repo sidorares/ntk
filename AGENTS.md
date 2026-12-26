@@ -140,6 +140,10 @@ lib/text/woff2.js          hands the vendored fontkit the runtime's Brotli
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
+lib/text/reverse.js        reverse chaining substitutions (GSUB type 8), which
+                           fontkit has not, read and applied around it
+lib/text/ignorables.js     a default-ignorable character the face's GSUB put a
+                           glyph in place of keeps it
 lib/text/glyphs.js         glyph pages (compact ids) + CompositeGlyphs encoder,
                            bitmap/vector routing policy, glyph-page LRU
 lib/image.js               Image: PNG/JPEG decode (pngjs/jpeg-js), a JPEG's EXIF
