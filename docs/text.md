@@ -229,9 +229,9 @@ hand-build runs and get the whole wire-efficiency story above without
 shaping:
 
 ```js
-positioned = [{ run, x, y, textRendering }, …]  // visual order; textRendering optional
-run        = { font, size, glyphs }             // a Font and a pixel size
-glyphs     = [{ id, ax, dx, dy }, …]            // drawing order
+positioned = [{ run, x, y, textRendering, palette }, …]  // visual order; the last two optional
+run        = { font, size, glyphs }                      // a Font and a pixel size
+glyphs     = [{ id, ax, dx, dy }, …]                     // drawing order
 ```
 
 - `x`, `y` — the run's baseline origin, in the context's **user space**:
@@ -255,6 +255,8 @@ glyphs     = [{ id, ax, dx, dy }, …]            // drawing order
   passes.
 - `textRendering` (per run) overrides the bitmap/vector routing, as
   [above](#textrendering).
+- `palette` (per run) is what a colour font's glyphs are painted in: see
+  [Colour fonts](#colour-fonts).
 - `op` is an XRender op (`ctx.Render.PictOp.Over` for normal text), and it
   is the call's own: `ctx.globalCompositeOperation` does not override it.
   `fillText` and `TextLayout.draw` pass the op that
@@ -372,6 +374,46 @@ A solid from `createSolidPicture` works as it always has. It is the one to
 take where you need a picture that outlives the call, such as a source for
 your own `Render` requests.
 
+## Colour fonts
+
+A face with `COLR` and `CPAL` tables (version 0) has glyphs that are stacks
+of its own outlines, each filled with a colour of a palette the face
+carries, or with the text's own colour. They are drawn so wherever text is:
+`fillText`, `TextLayout.draw` and `ctx.drawGlyphs`. A glyph with no layers is
+drawn in the text's colour as in any other face.
+
+A span's `palette`, or a positioned run's, says which colours:
+
+```js
+app.fonts.layout([{ text: '🂡', palette: { base: 1, colors: { 0: 'gold' } } }], style);
+```
+
+- `base` — a palette's index, or `'light'` or `'dark'` for the first the face
+  says is for text on such a background. The first palette stands for one the
+  face does not have, and for no `base`.
+- `colors` — an entry's index → the colour to put in its place, a CSS colour
+  or a premultiplied `[r, g, b, a]`. An index past the palette's end is
+  passed over.
+
+It is kept by its identity, like a run: draw with the same object again
+rather than one made per frame, and do not change one that has been drawn
+with. `font.colorGlyphs` is `null` for a face with no such glyphs, and
+otherwise has the face's `palettes`, `[{ colors, light, dark }]`.
+
+Each layer is a glyph of the face, uploaded once a size and shared by every
+colour, so a colour glyph costs one `CompositeGlyphs` a layer and a line of
+text around one is drawn before it and after it. Where the text is not
+simply painted over what is there — under a `globalAlpha`, or an op other
+than `source-over` — a call with colour glyphs in it is drawn on a surface
+and that composited, so it fades as one picture: a layer drawn through
+another at half strength would show the one under it.
+
+A colour glyph's ink, `font.glyphExtents` and `layout.coverage()`, is what
+its layers cover between them; `font.outline` and `font.rasterize` are the
+glyph's own outline. The paint graphs of `COLR` version 1 (gradients,
+transforms, blending) are not drawn: such a glyph is its own outline, which
+may be empty.
+
 ## API
 
 ### `app.fonts` → FontManager
@@ -409,7 +451,9 @@ through a pluggable FontSource (`new FontManager({ source })`) — see
 
 `familyName`, `postscriptName`, `unitsPerEm`, `metrics(size)` →
 `{ ascent, descent, lineGap, lineHeight, capHeight, xHeight }` (px,
-descent positive-down), `hasGlyph(cp)`, `glyphIdFor(cp)` → `number | null`
+descent positive-down; the ascent, descent and line gap are `hhea`'s, or
+`OS/2`'s typographic ones where the face sets `USE_TYPO_METRICS`),
+`hasGlyph(cp)`, `glyphIdFor(cp)` → `number | null`
 (unshaped cmap lookup — see [Glyph runs](#glyph-runs)),
 `shape(text, size, opts)`, `advanceOf(glyphId, size)` (nominal unshaped
 advance, px), `rasterize(glyphId, size)`.
@@ -609,7 +653,8 @@ origin.
 Line breaking is UAX#14 (`linebreak` package); `\n` forces breaks; a word
 wider than `maxWidth` force-breaks at the widest grapheme prefix that fits;
 the spaces and tabs a line ends on are stripped (and don't count against
-`maxWidth` during fitting, CSS-style). A no-break space is not stripped:
+`maxWidth` during fitting, CSS-style), each by its own width. There are no
+tab stops: a tab is as wide as the face's glyph for one, or a space. A no-break space is not stripped:
 CSS measures it at the end of a line as anywhere else.
 
 #### Line boxes and leading
