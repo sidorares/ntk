@@ -632,7 +632,8 @@ origin.
 Line breaking is UAX#14 (`linebreak` package); `\n` forces breaks; a word
 wider than `maxWidth` force-breaks at the widest grapheme prefix that fits;
 the spaces and tabs a line ends on are stripped (and don't count against
-`maxWidth` during fitting, CSS-style). A no-break space is not stripped:
+`maxWidth` during fitting, CSS-style), each by its own width. There are no
+tab stops: a tab is as wide as the face's glyph for one, or a space. A no-break space is not stripped:
 CSS measures it at the end of a line as anywhere else.
 
 #### Line boxes and leading
