@@ -52,10 +52,11 @@ layout.draw(ctx, 16, 60);
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph.
    A letter written as a base and combining marks, as macOS writes file
-   names, stays in a face that lacks one of the marks and has the letter as
-   one character: `e` and U+0301 are set as its `é`. The glyph's
-   `codePoints` are still the two, and a caret goes before the letter or
-   after its marks. A face with the marks sets them itself.
+   names, is set as the one character the face has for them, whether it has
+   the marks as well or not, and as many of them as it has one for: `e` and
+   U+0301 are its `é`. A Hangul syllable written in jamo is its syllable. The
+   glyph's `codePoints` are still what was written, and a caret goes before
+   the letter or after its marks.
 4. **Shape** — [fontkit](https://www.npmjs.com/package/fontkit) applies
    OpenType GSUB/GPOS: kerning, ligatures, contextual forms for complex
    scripts (Arabic joining etc.). RTL runs come back in visual order.
