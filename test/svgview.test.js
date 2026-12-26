@@ -846,6 +846,31 @@ test('dominant-baseline moves the baseline; a span hidden or shown, and its own 
   assert.deepEqual(runs(ctx).map((r) => [r.text, r.x, r.y, r.fill]), [['b', 5, 53, 'blue']]);
 });
 
+test('baseline-shift moves a span, by its own font and on top of the spans around it', () => {
+  const at = (inner, attributes = '') => {
+    const ctx = mockCtx();
+    new SvgView(null)
+      .setSvg(`<svg width="100" height="100"><text x="0" y="50" font-size="10" ${attributes}>${inner}</text></svg>`)
+      .draw(ctx, 0, 0, 100, 100);
+    return Object.fromEntries(runs(ctx).map((r) => [r.text, r.y]));
+  };
+  // half the font's height, an em's here, up and down; and what comes after
+  // the span is on the line
+  assert.deepEqual(at('a<tspan baseline-shift="super">b</tspan>c'), { a: 50, b: 45, c: 50 });
+  assert.deepEqual(at('a<tspan style="baseline-shift: sub">b</tspan>'), { a: 50, b: 55 });
+  // a length, and a percentage of the span's own size
+  assert.deepEqual(at('a<tspan baseline-shift="3px">b</tspan><tspan baseline-shift="-2">c</tspan>'), { a: 50, b: 47, c: 52 });
+  assert.deepEqual(at('a<tspan baseline-shift="50%" font-size="4">b</tspan>'), { a: 50, b: 48 });
+  assert.deepEqual(at('a<tspan baseline-shift="super" font-size="4">b</tspan>'), { a: 50, b: 48 });
+  // one in another adds to it, and the text's own moves all of it
+  assert.deepEqual(at('a<tspan baseline-shift="super">b<tspan baseline-shift="1">c</tspan>d</tspan>'), { a: 50, b: 45, c: 44, d: 45 });
+  assert.deepEqual(at('a<tspan>b</tspan>', 'baseline-shift="4"'), { a: 46, b: 46 });
+  // beside `dy`, which moves what comes after as well, and an alignment
+  assert.deepEqual(at('a<tspan dy="3" baseline-shift="5">b</tspan>c'), { a: 50, b: 48, c: 53 });
+  assert.deepEqual(at('<tspan baseline-shift="5" alignment-baseline="central">b</tspan>'), { b: 48 });
+  assert.deepEqual(at('a<tspan baseline-shift="baseline">b</tspan><tspan baseline-shift="x">c</tspan>'), { a: 50, b: 50, c: 50 });
+});
+
 test('paint scan: a span in a paint of its own makes the text multi', () => {
   const one = new SvgView(null).setSvg('<svg><text fill="red">a<tspan>b</tspan></text></svg>');
   assert.equal(one.paintKind, 'mono');

@@ -51,6 +51,11 @@ layout.draw(ctx, 16, 60);
    by for the next face that has the character, and where none has it the
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph.
+   A letter written as a base and combining marks, as macOS writes file
+   names, stays in a face that lacks one of the marks and has the letter as
+   one character: `e` and U+0301 are set as its `é`. The glyph's
+   `codePoints` are still the two, and a caret goes before the letter or
+   after its marks. A face with the marks sets them itself.
 4. **Shape** — [fontkit](https://www.npmjs.com/package/fontkit) applies
    OpenType GSUB/GPOS: kerning, ligatures, contextual forms for complex
    scripts (Arabic joining etc.). RTL runs come back in visual order.
@@ -90,6 +95,12 @@ XRender glyph ids are client-assigned, and ntk exploits that:
   draws through the same memo, so repainting a label shapes it once, not
   once per frame. The memo is LRU-bounded (4000 entries): on overflow the
   least-recently-used half is dropped, so what is on screen stays shaped.
+  Words are shaped together only in a face with a rule that goes on past a
+  space — a ligature of two words, a context that reaches the word before —
+  and only the words it changes: a line that ends between two of them shapes
+  each apart, as a browser does. A face's GSUB and GPOS say once whether it
+  has any (`lib/text/spaces.js`), and nearly none has. An AAT face, one with
+  a `morx` table, is not read for them.
 - A paragraph's layout up to the line fill is kept as well: its spans with
   their faces resolved, its bidi levels, and its text cut into shaped UAX#14
   tokens. None of that depends on the width, so a layout of the same

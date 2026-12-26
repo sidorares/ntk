@@ -130,6 +130,8 @@ lib/text/fontsource.js     pluggable FontSource seam and the font-spec
                            safe), process-wide default override
 lib/text/aat.js            an AAT face's morx is asked only for the features its
                            feat table lists
+lib/text/precomposed.js       a letter and its combining marks as the one character
+                           a face has for them, where it lacks a mark
 lib/text/font.js           Font: fontkit face — metrics, coverage, shaping
 lib/text/brotlidictionary.js  imported ahead of fontkit: a require.cache
                            stand-in that keeps brotli's static dictionary
@@ -143,7 +145,13 @@ lib/text/colorglyphs.js    COLR/CPAL colour glyphs (version 0): reading the
                            layers and palettes, and runs -> one-colour batches
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
+lib/text/spaces.js         the glyphs a face's GSUB and GPOS rules may have right
+                           after a space: which words are shaped together
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
+lib/text/avar.js           a variable face's instances: avar version 2, and faces
+                           with no gvar, which fontkit cuts wrong or not at all
+lib/text/pairdevices.js    how pairs listed one by one vary their kerning, read
+                           from where the format measures it
 lib/text/reverse.js        reverse chaining substitutions (GSUB type 8), which
                            fontkit has not, read and applied around it
 lib/text/ignorables.js     a default-ignorable character the face's GSUB put a
