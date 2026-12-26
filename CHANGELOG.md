@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.31.0](https://github.com/sidorares/ntk/compare/v8.30.6...v8.31.0) (2026-12-26)
+
+
+### Features
+
+* **text:** whole-pixel line metrics, as Blink rounds them ([#601](https://github.com/sidorares/ntk/issues/601)) ([72f46e6](https://github.com/sidorares/ntk/commit/72f46e6a44d11713c010a53974f307b9cee7a500))
+
 ## [8.30.6](https://github.com/sidorares/ntk/compare/v8.30.5...v8.30.6) (2026-12-23)
 
 
