@@ -139,6 +139,8 @@ lib/text/woff2.js          hands the vendored fontkit the runtime's Brotli
                            (node:zlib) for WOFF2 through the fork's
                            setBrotliDecompressor, brotli.js where there is
                            none; a damaged WOFF2 throws at open, naming it
+lib/text/colorglyphs.js    COLR/CPAL colour glyphs (version 0): reading the
+                           layers and palettes, and runs -> one-colour batches
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
