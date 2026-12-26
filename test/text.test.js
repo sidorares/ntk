@@ -1386,6 +1386,38 @@ test('TextLayout: a line of Arial with its spaces spaced for justifying keeps th
   assert.ok(Math.abs(justified.width - plain.width) < 1e-4, `${justified.width} is ${plain.width}`);
 });
 
+test('TextLayout: a line fitted a span at a time ends where its glyphs do, however it is cut into spans', () => {
+  // Its width is its spans' parts each rounded up to a 64th, and set against
+  // the right edge by that, three spans stood two roundings further from it
+  // than the same text in one: a pen a hair from a half pixel fell on the
+  // other side of it, and one glyph was drawn a pixel away
+  const fonts = fixedFonts();
+  const style = { family: 'Test', size: 16.3 };
+  const words = ['alpha ', 'beta', ' gamma'];
+  const spans = words.map((text) => ({ text }));
+  const pens = (line) =>
+    line.runs.flatMap((r) => {
+      let pen = line.x + r.x;
+      return r.run.glyphs.map((g) => (pen += g.ax) - g.ax);
+    });
+  const end = (line) => line.x + Math.max(...line.runs.map((r) => r.x + r.width));
+  const from = { left: 0, center: 150, right: 300 };
+  for (const [align, edge] of Object.entries(from)) {
+    const options = { fit: 'items', maxWidth: 300, align };
+    const [whole] = new TextLayout(fonts, words.join(''), style, options).lines;
+    const [split] = new TextLayout(fonts, spans, style, options).lines;
+    assert.ok(split.width > whole.width, `the parts round up past the whole: ${split.width} ${whole.width}`);
+    const cut = pens(split);
+    pens(whole).forEach((pen, i) => assert.ok(Math.abs(pen - cut[i]) < 1e-9, `${align} ${i}: ${pen} ${cut[i]}`));
+    const at = align === 'left' ? split.x : align === 'right' ? end(split) : (split.x + split.runs[0].x + end(split)) / 2;
+    assert.ok(Math.abs(at - edge) < 1e-9, `${align}: ${at}`);
+  }
+  // and right to left, which ends at its right edge
+  const rtl = { fit: 'items', maxWidth: 300, direction: 'rtl' };
+  const [line] = new TextLayout(fonts, spans, style, rtl).lines;
+  assert.ok(Math.abs(end(line) - 300) < 1e-9, `${end(line)}`);
+});
+
 test('TextLayout: a line fits as a browser fits it, each span rounded up to a 64th', () => {
   // A browser rounds each item of a line, an element's text, up to a 64th
   // of a pixel before it adds it (Blink's SnappedWidth), and fits the sum
