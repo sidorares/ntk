@@ -93,7 +93,8 @@ test('a Hangul syllable written in jamo is the one glyph the face has for it', (
   const [L, V, T] = ['\u1112', '\u1161', '\u11ab'];
   const jamo = { [L.charCodeAt(0)]: A, [V.charCodeAt(0)]: E, [T.charCodeAt(0)]: X };
   const fonts = fontsOf({ ...jamo, 0xd55c: E_ACUTE, 0xd558: E_BOTH });
-  assert.deepEqual(ids(fonts, L + V + T + L + V), [[E_ACUTE, E_BOTH]]);
+  // a line may break between the two, so they are a run each
+  assert.deepEqual(ids(fonts, L + V + T + L + V), [[E_ACUTE], [E_BOTH]]);
   assert.deepEqual(ids(fonts, `\ud558${T}`), [[E_ACUTE]], 'a syllable, and the jamo that ends it');
   // the glyph stands for the three, and a caret is before them or after
   const layout = new TextLayout(fonts, L + V + T + L, style);
