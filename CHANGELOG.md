@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.32.1](https://github.com/sidorares/ntk/compare/v8.32.0...v8.32.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **text:** a list of families is gone through in order, loaded or installed ([#658](https://github.com/sidorares/ntk/issues/658)) ([38ac8fe](https://github.com/sidorares/ntk/commit/38ac8fe28c92e52e3e49d6a181f8c7d1bf528530)), refs [#646](https://github.com/sidorares/ntk/issues/646)
+* **text:** text in a CFF font with FDSelect before CharStrings is drawn ([#659](https://github.com/sidorares/ntk/issues/659)) ([e256bb6](https://github.com/sidorares/ntk/commit/e256bb6fef8dc53b18bdc6172a3d186484527668)), refs [#648](https://github.com/sidorares/ntk/issues/648)
+
 ## [8.32.0](https://github.com/sidorares/ntk/compare/v8.31.0...v8.32.0) (2026-12-26)
 
 
