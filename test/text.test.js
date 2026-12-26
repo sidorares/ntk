@@ -167,7 +167,7 @@ test('a line may break after any space, whatever comes next', () => {
   assert.deepEqual(lines('ab \ncd', 9), ['ab', 'cd']);
   // nor inside a group that does not wrap
   const nowrap = {};
-  assert.deepEqual(lines('ab /cd /ef', 1, [{ text: 'ab /cd', nowrap }, { text: ' /ef' }]), ['ab /cd', '/ef']);
+  assert.deepEqual(lines('ab )cd )ef', 1, [{ text: 'ab )cd', nowrap }, { text: ' )ef' }]), ['ab )cd', ')ef']);
 });
 
 test('a line that wraps at a soft hyphen ends in a hyphen, which it has room for', () => {
