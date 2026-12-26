@@ -406,7 +406,9 @@ through a pluggable FontSource (`new FontManager({ source })`) — see
 
 `familyName`, `postscriptName`, `unitsPerEm`, `metrics(size)` →
 `{ ascent, descent, lineGap, lineHeight, capHeight, xHeight }` (px,
-descent positive-down), `hasGlyph(cp)`, `glyphIdFor(cp)` → `number | null`
+descent positive-down; the ascent, descent and line gap are `hhea`'s, or
+`OS/2`'s typographic ones where the face sets `USE_TYPO_METRICS`),
+`hasGlyph(cp)`, `glyphIdFor(cp)` → `number | null`
 (unshaped cmap lookup — see [Glyph runs](#glyph-runs)),
 `shape(text, size, opts)`, `advanceOf(glyphId, size)` (nominal unshaped
 advance, px), `rasterize(glyphId, size)`.
