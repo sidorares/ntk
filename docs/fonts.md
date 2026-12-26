@@ -522,7 +522,8 @@ happens until something is drawn**:
   carries the coordinates, so two points of an axis never collide;
 - a coordinate on its own axis default returns the base face rather than a
   copy of it, and equal coordinates return the same instance;
-- coordinates are rounded to two decimals, so a slider handing over
+- coordinates are rounded to two decimals (four on an axis less than 10 units
+  long, such as one from 0 to 1), so a slider handing over
   `459.9999999` does not mint a face `460` will never hit again.
 
 Both caches are bounded. Client-side, a face keeps its 64 most recent

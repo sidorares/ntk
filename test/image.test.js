@@ -38,6 +38,48 @@ test('decodeImage: JPEG decodes to full-alpha RGBA', () => {
   assert.equal(img.data[3], 255);
 });
 
+/** An 8 by 8 JPEG of one colour, all but losslessly encoded. */
+function flatJpeg(colour) {
+  const raw = Buffer.alloc(8 * 8 * 4);
+  for (let i = 0; i < raw.length; i += 4) raw.set([...colour, 255], i);
+  return Buffer.from(jpeg.encode({ width: 8, height: 8, data: raw }, 100).data);
+}
+
+test("decodeImage: a JPEG's colours are rounded to the nearest, not down", () => {
+  const colours = [
+    [128, 128, 255],
+    [255, 128, 128],
+    [128, 255, 128],
+    [0, 0, 255],
+    [255, 0, 0],
+    [250, 240, 230],
+  ];
+  for (const colour of colours) {
+    const [r, g, b] = decodeImage(flatJpeg(colour)).data;
+    colour.forEach((c, i) =>
+      assert.ok(Math.abs([r, g, b][i] - c) <= 1, `${colour} came out ${[r, g, b]}`)
+    );
+  }
+  // and grey is what was stored
+  assert.deepEqual([...decodeImage(flatJpeg([90, 90, 90])).data.subarray(0, 4)], [90, 90, 90, 255]);
+});
+
+test('decodeImage: an Adobe segment says how the colours are stored', () => {
+  const stored = flatJpeg([128, 128, 255]);
+  const adobe = (transform) => {
+    const segment = Buffer.from([0xff, 0xee, 0, 14, ...Buffer.from('Adobe'), 0, 100, 0, 0, 0, 0, transform]);
+    return Buffer.concat([stored.subarray(0, 2), segment, stored.subarray(2)]);
+  };
+  const plain = [...decodeImage(stored).data.subarray(0, 4)];
+  const file = adobe(1);
+  const before = Buffer.from(file);
+  assert.deepEqual([...decodeImage(file).data.subarray(0, 4)], plain);
+  assert.deepEqual(file, before, 'the bytes handed over are as they were');
+  // as RGB, the luma and the two chromas are what is shown
+  const [y, cb, cr] = decodeImage(adobe(0)).data;
+  assert.ok(Math.abs(y - 142) <= 1 && Math.abs(cb - 191) <= 1 && Math.abs(cr - 118) <= 1, `${[y, cb, cr]}`);
+});
+
 test('decodeImage: rejects unknown formats', () => {
   assert.throws(() => decodeImage(Buffer.from('GIF89a not supported here')), /unsupported image format/);
 });
