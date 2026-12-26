@@ -580,11 +580,11 @@ container's left side.
 `justify` sets lines to fill `maxWidth`, what each leaves of it shared
 equally among its word separators — each space and no-break space a
 glyph's advance wider, the white space a line ends on hanging and taking
-none, as CSS Text 3 has `text-justify: auto` for the scripts that space
-their words. `true` justifies every line but the paragraph's last and each
+none — and between two letters where either is Chinese or Japanese, which
+space no words, as browsers set CSS Text 3's `text-justify: auto`. `true` justifies every line but the paragraph's last and each
 a forced break ends — a line feed, a carriage return or U+2029; a line
 separator, U+2028, is not one — as `text-align: justify` does; `'last'`
-justifies only those, and `'all'` every line. A line with no separator, or
+justifies only those, and `'all'` every line. A line with nowhere to put it, or
 none of the width to spare, keeps `align`'s place, as the lines not
 justified do; a line an ellipsis ends is not justified. The breaks are the
 ones the layout makes at its width: justification comes after them, so a
@@ -593,7 +593,8 @@ the shaping it kept, and not shaped again. The runs of a justified line
 carry the wider advances, so `caretPosition`, `indexAt`, `draw` and
 `coverage` all see the spacing. `fonts.justifies` is true where `layout`
 takes the option, which a caller that justifies text some other way for an
-engine without it can ask.
+engine without it can ask, and `fonts.justifiesIdeographs` where it spaces
+those letters.
 
 `wrap: false` lays the text out a line to each forced break however wide
 it is — CSS's `white-space: nowrap` or `pre` — and with
