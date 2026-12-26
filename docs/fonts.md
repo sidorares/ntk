@@ -240,6 +240,10 @@ A source is any object with:
 - `covers(candidate, codepoint)` → boolean *(optional)* — cheap coverage
   pre-filter for fallback; when absent, candidates are opened and checked
   with `hasGlyph()`.
+- `isOfFamily(candidate, name)` → boolean *(optional)* — whether a candidate
+  is a face of that family rather than one put in its place, asked for a
+  style with [`privateUseFallback: false`](text.md#private-use-characters);
+  when absent, the candidate's `families` are read.
 
 ### Naming a match
 
