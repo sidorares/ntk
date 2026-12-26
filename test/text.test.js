@@ -1061,6 +1061,28 @@ test('TextLayout: a pair kerned across a break opportunity is kerned on a line, 
   assert.ok(Math.abs(broken.lines[1].width - apart('A')) < 1e-6);
 });
 
+test('TextLayout: a span shaped apart from its neighbours keeps the kerning across its own break opportunities', () => {
+  // `shapeApart` breaks the shaping at an inline box's margin or padding
+  // (CSS Text 3, 7.3), and took the kerning between the words inside the
+  // box with it: a sentence in a padded span came out wider than the same
+  // sentence in a plain one
+  const fonts = fixedFonts();
+  const inner = fonts._shapeCached;
+  fonts._shapeCached = function (text, ...rest) {
+    const shaped = inner.call(this, text, ...rest);
+    if (!text.includes(' A')) return shaped;
+    const runs = shaped.runs.map((r, i) => (i ? r : { ...r, width: r.width - 2 }));
+    return { ...shaped, width: shaped.width - 2, runs };
+  };
+  const style = { family: 'Test', size: 16 };
+  fonts.match('Test', style).mayKern = () => true;
+  const width = (content) => new TextLayout(fonts, content, style).width;
+  assert.equal(width([{ text: 'x A', shapeApart: true }]), width('x A'));
+  // and none with the span beside it
+  const apart = width([{ text: 'x ' }, { text: 'A', shapeApart: true }]);
+  assert.ok(Math.abs(apart - (width('x A') + 2)) < 1e-6, `${apart}`);
+});
+
 test('TextLayout: a pair shaped otherwise together than apart is left as it is', () => {
   // a contextual glyph across a break opportunity is no offset between the
   // two: only a pair whose glyphs are the same either way is kerned
