@@ -105,10 +105,10 @@ describe('shaping across spaces', () => {
     const xs = [0, 1, 2, 3, 4, 5].map((i) => l.caretPosition(i).x);
     assert.ok(xs.every((x, i) => i === 0 || x > xs[i - 1]), String(xs));
     assert.equal(l.indexAt(xs[3], 1), 3);
-    // across two spans shaped alike a context is applied; one glyph cannot be
-    // shared out, and is not made
+    // across two spans shaped alike a context is applied, and one glyph is
+    // drawn by the span it starts in, a blank standing for it in the other
     assert.deepEqual(glyphs(layout([{ text: 'del ', color: 'red' }, { text: 'nod' }])), [ids('del Nod')]);
-    assert.deepEqual(glyphs(layout([{ text: 'ga ', color: 'red' }, { text: 'lo' }])), [ids('ga lo')]);
+    assert.deepEqual(glyphs(layout([{ text: 'ga ', color: 'red' }, { text: 'lo' }])), [[id('D'), id(' ')]]);
     // nor across an edge that breaks the shaping
     assert.deepEqual(glyphs(layout([{ text: 'del ' }, { text: 'nod', shapeApart: true }])), [ids('del nod')]);
     // which is apart from its neighbours and not from itself
