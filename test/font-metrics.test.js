@@ -71,3 +71,32 @@ for (const [name, buf] of [
     assert.equal(m.capHeight, top(0x48));
   });
 }
+
+test('whole-pixel line metrics round each of ascent, descent and line gap', async () => {
+  // as Blink rounds a font's line metrics (`SimpleFontData::PlatformInit`):
+  // each part to a whole pixel, and the line height their sum
+  const font = Font.fromData(bytes);
+  const size = 15;
+  const m = font.metrics(size);
+  const w = font.metrics(size, true);
+  assert.equal(w.ascent, Math.round(m.ascent));
+  assert.equal(w.descent, Math.round(m.descent));
+  assert.equal(w.lineGap, Math.round(m.lineGap));
+  assert.equal(w.lineHeight, w.ascent + w.descent + w.lineGap);
+  assert.notEqual(m.lineHeight, w.lineHeight, 'the fractional sum is another height');
+
+  // and a layout asked for them sets its lines in them, which by default it
+  // does not
+  const { default: FontManager } = await import('../lib/text/fontmanager.js');
+  const { TextLayout } = await import('../lib/text/layout.js');
+  const fm = new FontManager({ source: { matchSorted: () => [] } });
+  fm.load(bytes, { family: 'Main' });
+  const style = { family: 'Main', size };
+  const plain = new TextLayout(fm, [{ text: 'A' }], style).lines[0];
+  const whole = new TextLayout(fm, [{ text: 'A' }], style, { wholePixelMetrics: true }).lines[0];
+  assert.equal(plain.height, m.lineHeight);
+  assert.equal(whole.height, w.lineHeight);
+  assert.equal(whole.ascent, w.ascent);
+  assert.equal(whole.descent, w.descent);
+  assert.equal(whole.baseline, (w.lineHeight - w.ascent - w.descent) / 2 + w.ascent);
+});
