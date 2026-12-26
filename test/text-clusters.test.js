@@ -63,9 +63,18 @@ test('carets and lines go by the text as written', () => {
   assert.deepEqual(wrapped.lines.map((l) => [l.start, l.end]), [[0, 5], [5, 8]]);
 });
 
-test('a face with the marks sets them itself, and one without the character goes without', () => {
-  // the base and the mark, both the face's
-  assert.deepEqual(ids(fontsOf({ ...composed, [ACUTE]: MARK }), 'e\u0301'), [[E, MARK]]);
+test('a letter takes as many of its marks as the face has a character for, and one without the character goes without', () => {
+  // the base and the mark, both the face's: the glyph drawn with the two all
+  // the same, as HarfBuzz composes them, and not a mark placed over a letter
+  // (WPT's text-transform-upperlower-035)
+  const all = { ...composed, [ACUTE]: MARK, [DOT]: X };
+  assert.deepEqual(ids(fontsOf(all), 'e\u0301'), [[E_ACUTE]]);
+  // a mark more than it has one for is placed over that
+  assert.deepEqual(ids(fontsOf(all), 'e\u0301\u0301'), [[E_ACUTE, MARK]]);
+  assert.deepEqual(ids(fontsOf(all), 'x\u0301'), [[X, MARK]], 'none for the two');
+  // a mark with no letter, and one of a script whose shaper places it
+  assert.deepEqual(ids(fontsOf(all), '\u0301\u0301'), [[MARK, MARK]]);
+  assert.deepEqual(ids(fontsOf({ 0x9c7: A, 0x9be: X, 0x9cb: E }), '\u09c7\u09be'), [[A, X]]);
   // no such character: the mark from the next face, as ever
   assert.deepEqual(ids(fontsOf({ 0x65: E }, marks), 'e\u0301'), [[E], [MARK]]);
   // two marks are one character or none: in either order written
@@ -75,6 +84,24 @@ test('a face with the marks sets them itself, and one without the character goes
   // the base missing too, and a fallback that has the character
   assert.deepEqual(ids(fontsOf({ 0xe9: E_ACUTE }), 'e\u0301'), [[E_ACUTE]]);
   assert.deepEqual(ids(fontsOf({ 0x78: X }, { 0x65: E, 0xe9: E_ACUTE }), 'xe\u0301'), [[X], [E_ACUTE]]);
+});
+
+test('a Hangul syllable written in jamo is the one glyph the face has for it', () => {
+  // fontkit composes them only where a face lists the Hangul script, and in
+  // Arial Unicode a syllable was three letters side by side (WPT's
+  // word-break-break-all-032)
+  const [L, V, T] = ['\u1112', '\u1161', '\u11ab'];
+  const jamo = { [L.charCodeAt(0)]: A, [V.charCodeAt(0)]: E, [T.charCodeAt(0)]: X };
+  const fonts = fontsOf({ ...jamo, 0xd55c: E_ACUTE, 0xd558: E_BOTH });
+  // a line may break between the two, so they are a run each
+  assert.deepEqual(ids(fonts, L + V + T + L + V), [[E_ACUTE], [E_BOTH]]);
+  assert.deepEqual(ids(fonts, `\ud558${T}`), [[E_ACUTE]], 'a syllable, and the jamo that ends it');
+  // the glyph stands for the three, and a caret is before them or after
+  const layout = new TextLayout(fonts, L + V + T + L, style);
+  const x = [0, 1, 2, 3, 4].map((i) => layout.caretPosition(i).x);
+  assert.ok(x[0] < x[1] && x[1] === x[2] && x[2] === x[3] && x[3] < x[4], String(x));
+  // one the face has no glyph for is its jamo, as it was
+  assert.deepEqual(ids(fontsOf(jamo), L + V + T), [[A, E, X]]);
 });
 
 test('right-to-left, the glyphs keep their text in visual order', () => {
