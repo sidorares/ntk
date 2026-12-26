@@ -1,5 +1,42 @@
 # Changelog
 
+## [8.32.0](https://github.com/sidorares/ntk/compare/v8.31.0...v8.32.0) (2026-12-26)
+
+
+### Features
+
+* **svg:** baseline-shift moves a span of text ([#643](https://github.com/sidorares/ntk/issues/643)) ([70281cb](https://github.com/sidorares/ntk/commit/70281cb5898918c8bee2a49746fbbe0f71db3d2b)), refs [#642](https://github.com/sidorares/ntk/issues/642)
+* **text:** a withinLine span's letter spacing is left off where a line ends ([#635](https://github.com/sidorares/ntk/issues/635)) ([3db0d7b](https://github.com/sidorares/ntk/commit/3db0d7bacc42283dcc6af8d0701f965e6427bbb9)), refs [#634](https://github.com/sidorares/ntk/issues/634)
+* **text:** draw a colour font's glyphs as their layers, in a palette a run names ([#605](https://github.com/sidorares/ntk/issues/605)) ([a2aba1b](https://github.com/sidorares/ntk/commit/a2aba1b659c716c0957b7f76a4a47ec8201ae13c))
+* **text:** justify shares a line's room out between Chinese and Japanese letters ([#631](https://github.com/sidorares/ntk/issues/631)) ([7b611b2](https://github.com/sidorares/ntk/commit/7b611b2b68ef4f51d16c667f74e8b3cd196cbf89)), refs [#630](https://github.com/sidorares/ntk/issues/630)
+* **text:** privateUseFallback: false keeps private-use characters to the families named ([#620](https://github.com/sidorares/ntk/issues/620)) ([6da4559](https://github.com/sidorares/ntk/commit/6da4559d8757566ee8f153b1b6a8b57b3810d898)), refs [#616](https://github.com/sidorares/ntk/issues/616)
+
+
+### Bug Fixes
+
+* **drawImage:** an image a transform puts on whole pixels is its own colour out to its edge ([#641](https://github.com/sidorares/ntk/issues/641)) ([3e9ea8d](https://github.com/sidorares/ntk/commit/3e9ea8d27316940dd00edf82e7b69ebc932a863c)), refs [#640](https://github.com/sidorares/ntk/issues/640)
+* **image:** a JPEG's colours are rounded to the nearest, as libjpeg has them ([#645](https://github.com/sidorares/ntk/issues/645)) ([5a21bab](https://github.com/sidorares/ntk/commit/5a21bab3ad94a190310959cd6128b686e8b65cf9)), refs [#644](https://github.com/sidorares/ntk/issues/644)
+* **path:** path data after a close that is no command ends the path ([#607](https://github.com/sidorares/ntk/issues/607)) ([24a4909](https://github.com/sidorares/ntk/commit/24a490988b851a0116dfcc1f1df8762088be86ce)), refs [#591](https://github.com/sidorares/ntk/issues/591)
+* **svg:** a context-fill that is a pattern is drawn, laid as on its context element ([#652](https://github.com/sidorares/ntk/issues/652)) ([e4cfcf1](https://github.com/sidorares/ntk/commit/e4cfcf1f317d11adb3f9b4176cbcb5b066e85da4))
+* **svg:** a mark cut by several shapes hides what is under it in a luminance mask ([#609](https://github.com/sidorares/ntk/issues/609)) ([74885c5](https://github.com/sidorares/ntk/commit/74885c5c12901928c2423f74afa24d56ac84d399)), refs [#596](https://github.com/sidorares/ntk/issues/596)
+* **svg:** a marker where a path turns straight back is turned as Chrome and Firefox turn it ([#656](https://github.com/sidorares/ntk/issues/656)) ([8a001e0](https://github.com/sidorares/ntk/commit/8a001e0cce0568115dd11b308346a1c5e79fcac8))
+* **text:** a decomposed letter is set in the face that has it as one character ([#611](https://github.com/sidorares/ntk/issues/611)) ([6055b16](https://github.com/sidorares/ntk/commit/6055b161fe5571a8be865203f3aed4dca2611af8)), refs [#604](https://github.com/sidorares/ntk/issues/604)
+* **text:** a face that asks for its typographic metrics has its lines made from them ([#619](https://github.com/sidorares/ntk/issues/619)) ([d0b4942](https://github.com/sidorares/ntk/commit/d0b494223118ba6cf6623dfcc2ab3c1c6b0f7b97)), refs [#615](https://github.com/sidorares/ntk/issues/615)
+* **text:** a glyph's coverage is truncated to 256ths, as FreeType has it ([#603](https://github.com/sidorares/ntk/issues/603)) ([2943de3](https://github.com/sidorares/ntk/commit/2943de33933fcadca3b58d35814aa0e694110648))
+* **text:** a ligature runs across spans shaped alike ([#633](https://github.com/sidorares/ntk/issues/633)) ([2fc12aa](https://github.com/sidorares/ntk/commit/2fc12aa65b84cd1b01327724ee968ae917e18c47)), refs [#632](https://github.com/sidorares/ntk/issues/632)
+* **text:** a line fitted a span at a time ends where its glyphs do, however it is cut into spans ([#606](https://github.com/sidorares/ntk/issues/606)) ([69930de](https://github.com/sidorares/ntk/commit/69930debd7ac1a6f8feabee2bd7c466f80cc5796))
+* **text:** a line may break after any space, whatever comes next ([#639](https://github.com/sidorares/ntk/issues/639)) ([215c0ea](https://github.com/sidorares/ntk/commit/215c0ea836ee6618ddc15ebcccc466c467b0e2b8)), refs [#638](https://github.com/sidorares/ntk/issues/638)
+* **text:** a soft hyphen on a justified line is no word separator ([#637](https://github.com/sidorares/ntk/issues/637)) ([c96595e](https://github.com/sidorares/ntk/commit/c96595e5beafdabfc7cded82ebc390e1c8df265c)), refs [#636](https://github.com/sidorares/ntk/issues/636)
+* **text:** a space after a character of a fallback face is the primary font's ([#623](https://github.com/sidorares/ntk/issues/623)) ([1707cda](https://github.com/sidorares/ntk/commit/1707cdac466ad0d926a343abdfbea15dc422c4f6))
+* **text:** a span shaped apart keeps the kerning between its own words ([#625](https://github.com/sidorares/ntk/issues/625)) ([73a36df](https://github.com/sidorares/ntk/commit/73a36dfe010c0a68ebd8281f81e8c5bd0773d775)), refs [#624](https://github.com/sidorares/ntk/issues/624)
+* **text:** a tab that hangs is not counted where a line is filled ([#617](https://github.com/sidorares/ntk/issues/617)) ([8a952ef](https://github.com/sidorares/ntk/commit/8a952eff777a3bce22d4d763ef6b77c62be2ffcf)), refs [#598](https://github.com/sidorares/ntk/issues/598)
+* **text:** a variable face is set and kerned at the point asked for ([#622](https://github.com/sidorares/ntk/issues/622)) ([9e57f61](https://github.com/sidorares/ntk/commit/9e57f6168a9a4c7d707855e00181913767b5497d)), refs [#613](https://github.com/sidorares/ntk/issues/613)
+* **text:** a word of a joining script keeps its forms where a line cuts it, and across a soft hyphen ([#629](https://github.com/sidorares/ntk/issues/629)) ([8799556](https://github.com/sidorares/ntk/commit/8799556ecac92e29f56adfb95be8ec7dfbcf6dcc)), refs [#628](https://github.com/sidorares/ntk/issues/628)
+* **text:** letter spacing goes after a letter and the marks on it ([#627](https://github.com/sidorares/ntk/issues/627)) ([d5773f8](https://github.com/sidorares/ntk/commit/d5773f8ab9de0f9e97b9767303d424fe6e29c310)), refs [#626](https://github.com/sidorares/ntk/issues/626)
+* **text:** liga off leaves an AAT face's required ligatures alone ([#618](https://github.com/sidorares/ntk/issues/618)) ([d63ca9f](https://github.com/sidorares/ntk/commit/d63ca9fa1d9d2ba8399b7f847fdad244385701d7)), refs [#614](https://github.com/sidorares/ntk/issues/614)
+* **text:** ligatures, contexts and kerning reach across a space ([#610](https://github.com/sidorares/ntk/issues/610)) ([54c0c5b](https://github.com/sidorares/ntk/commit/54c0c5bfe9c6b66cd93d9113ecbebab8c0f0590e)), refs [#594](https://github.com/sidorares/ntk/issues/594)
+* **text:** text in a face with a reverse chaining substitution is shaped ([#621](https://github.com/sidorares/ntk/issues/621)) ([564c478](https://github.com/sidorares/ntk/commit/564c47862dbdb3f7e5b5453ecafd27ee10ab20ce)), refs [#612](https://github.com/sidorares/ntk/issues/612)
+
 ## [8.31.0](https://github.com/sidorares/ntk/compare/v8.30.6...v8.31.0) (2026-12-26)
 
 
