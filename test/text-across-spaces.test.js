@@ -124,6 +124,19 @@ describe('shaping across spaces', () => {
     assert.ok(layout('del nod del nod', { maxWidth: 80, maxLines: 1, overflow: 'ellipsis' }).width <= 80);
   });
 
+  test('a rule applied a syllable at a time reaches no glyph past a space', () => {
+    // Arial Unicode's, of `abvs`, for Devanagari and Gujarati, are by classes
+    // nearly every glyph it has is in, and each word of a Latin text was
+    // shaped twice for them
+    const lookups = [chained(6, ids(' '), id('n'), 1), substitution(id('n'), id('N'))];
+    const reaches = (tag) =>
+      fontsWith(withLayoutTables({ GSUB: { features: { [tag]: [0] }, lookups } }))
+        .match('Test', { size: 20 })
+        .glyphsAfterSpace() !== null;
+    for (const tag of ['nukt', 'rphf', 'half', 'pres', 'abvs', 'blws', 'psts', 'haln']) assert.equal(reaches(tag), false, tag);
+    for (const tag of ['calt', 'ccmp', 'init']) assert.equal(reaches(tag), true, tag);
+  });
+
   test('a face with no such rule is asked once, and shapes no words together', () => {
     const manager = fontsWith(readFileSync(FIXTURE));
     const shaped = [];
