@@ -145,6 +145,8 @@ lib/text/colorglyphs.js    COLR/CPAL colour glyphs (version 0): reading the
                            layers and palettes, and runs -> one-colour batches
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
+lib/text/spaces.js         the glyphs a face's GSUB and GPOS rules may have right
+                           after a space: which words are shaped together
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
 lib/text/avar.js           a variable face's instances: avar version 2, and faces
                            with no gvar, which fontkit cuts wrong or not at all
