@@ -138,7 +138,7 @@ have to know which one it is holding.
 
 ```js
 const font = app.fonts.load('./assets/Inter.ttf');
-ctx.font = '24px Inter';           // registered families win over fontconfig
+ctx.font = '24px Inter';           // wins over an installed font of the name
 // or bypass matching entirely:
 app.fonts.shape('Hello', { font, size: 24 });
 ```
@@ -146,6 +146,10 @@ app.fonts.shape('Hello', { font, size: 24 });
 `app.fonts.load(path, opts)` accepts `{ postscriptName }` to pick a `.ttc`
 face, `{ family }` to register under an alias, and `{ weight, style }` to
 override what the file reports.
+
+A list of families is gone through in order, as in CSS: `'Georgia, Inter'` is
+Georgia where that is installed, and the loaded Inter where it is not. A
+family the system would put another face in the place of is not installed.
 
 A `.woff2` is decompressed as it is opened, by the runtime's own Brotli
 where there is one — `node:zlib`, in Node, in Bun since 1.1.8 and in Deno —
