@@ -389,6 +389,33 @@ test('the spaces a line ends on hang across the spans they are in', () => {
   ]);
 });
 
+test('a tab hangs by its own width where a line is filled', () => {
+  // the white space a word ends in was taken off it at a space's width a
+  // character: a tab the face sets wider counted against the word before it,
+  // which went to the next line, or was cut, with room for it (issue #598)
+  const source = new StaticFontSource();
+  source.add(readFileSync(new URL('./fixtures/MonelogicsSubset[wght].ttf', import.meta.url)), { family: 'Test' });
+  source.alias('sans-serif', 'Test');
+  const fonts = new FontManager({ source });
+  const style = { family: 'Test', size: 20 };
+  const advance = (text) => new TextLayout(fonts, `${text}n`, style).lines[0].width - new TextLayout(fonts, 'n', style).lines[0].width;
+  assert.ok(advance('\t') > advance(' ') + 1, 'the face sets a tab wider than a space');
+  const lines = (text, maxWidth, options) =>
+    new TextLayout(fonts, text, style, { maxWidth, ...options }).lines.map((l) => text.slice(l.start, l.end));
+  const width = (text) => new TextLayout(fonts, text, style).lines[0].width + 0.01;
+  assert.deepEqual(lines('nn\tnn', width('nn')), ['nn\t', 'nn']);
+  // every one a line ends on, as WPT's pre-wrap-tab-005 and Chrome have it
+  assert.deepEqual(lines('nn\t\tnn', width('nn')), ['nn\t\t', 'nn']);
+  assert.deepEqual(lines('n nn \t nn', width('n nn')), ['n nn \t ', 'nn']);
+  assert.deepEqual(lines('n nn \t  \t nn', width('n nn')), ['n nn \t  \t ', 'nn']);
+  // one inside the line takes its room
+  assert.deepEqual(lines('n\tnn', width('n\tnn')), ['n\tnn']);
+  assert.deepEqual(lines('n\tnn', width('n\tnn') - 1), ['n\t', 'nn']);
+  // right-to-left, where the glyphs are in visual order
+  assert.deepEqual(lines('nn\tnn', width('nn'), { direction: 'rtl' }), ['nn\t', 'nn']);
+  assert.deepEqual(lines('\u202enn\tnn', width('\u202enn')), ['\u202enn\t', 'nn']);
+});
+
 test('a space before a zero-width space is in the line, and only the spaces after the last character hang', () => {
   // fontkit shapes a character with no glyph of its own as a space of no
   // advance, so U+200B after a space read as more trailing white space and
@@ -1061,6 +1088,28 @@ test('TextLayout: a pair kerned across a break opportunity is kerned on a line, 
   assert.ok(Math.abs(broken.lines[1].width - apart('A')) < 1e-6);
 });
 
+test('TextLayout: a span shaped apart from its neighbours keeps the kerning across its own break opportunities', () => {
+  // `shapeApart` breaks the shaping at an inline box's margin or padding
+  // (CSS Text 3, 7.3), and took the kerning between the words inside the
+  // box with it: a sentence in a padded span came out wider than the same
+  // sentence in a plain one
+  const fonts = fixedFonts();
+  const inner = fonts._shapeCached;
+  fonts._shapeCached = function (text, ...rest) {
+    const shaped = inner.call(this, text, ...rest);
+    if (!text.includes(' A')) return shaped;
+    const runs = shaped.runs.map((r, i) => (i ? r : { ...r, width: r.width - 2 }));
+    return { ...shaped, width: shaped.width - 2, runs };
+  };
+  const style = { family: 'Test', size: 16 };
+  fonts.match('Test', style).mayKern = () => true;
+  const width = (content) => new TextLayout(fonts, content, style).width;
+  assert.equal(width([{ text: 'x A', shapeApart: true }]), width('x A'));
+  // and none with the span beside it
+  const apart = width([{ text: 'x ' }, { text: 'A', shapeApart: true }]);
+  assert.ok(Math.abs(apart - (width('x A') + 2)) < 1e-6, `${apart}`);
+});
+
 test('TextLayout: a pair shaped otherwise together than apart is left as it is', () => {
   // a contextual glyph across a break opportunity is no offset between the
   // two: only a pair whose glyphs are the same either way is kerned
@@ -1364,6 +1413,38 @@ test('TextLayout: a line of Arial with its spaces spaced for justifying keeps th
   assert.ok(Math.abs(justified.width - plain.width) < 1e-4, `${justified.width} is ${plain.width}`);
 });
 
+test('TextLayout: a line fitted a span at a time ends where its glyphs do, however it is cut into spans', () => {
+  // Its width is its spans' parts each rounded up to a 64th, and set against
+  // the right edge by that, three spans stood two roundings further from it
+  // than the same text in one: a pen a hair from a half pixel fell on the
+  // other side of it, and one glyph was drawn a pixel away
+  const fonts = fixedFonts();
+  const style = { family: 'Test', size: 16.3 };
+  const words = ['alpha ', 'beta', ' gamma'];
+  const spans = words.map((text) => ({ text }));
+  const pens = (line) =>
+    line.runs.flatMap((r) => {
+      let pen = line.x + r.x;
+      return r.run.glyphs.map((g) => (pen += g.ax) - g.ax);
+    });
+  const end = (line) => line.x + Math.max(...line.runs.map((r) => r.x + r.width));
+  const from = { left: 0, center: 150, right: 300 };
+  for (const [align, edge] of Object.entries(from)) {
+    const options = { fit: 'items', maxWidth: 300, align };
+    const [whole] = new TextLayout(fonts, words.join(''), style, options).lines;
+    const [split] = new TextLayout(fonts, spans, style, options).lines;
+    assert.ok(split.width > whole.width, `the parts round up past the whole: ${split.width} ${whole.width}`);
+    const cut = pens(split);
+    pens(whole).forEach((pen, i) => assert.ok(Math.abs(pen - cut[i]) < 1e-9, `${align} ${i}: ${pen} ${cut[i]}`));
+    const at = align === 'left' ? split.x : align === 'right' ? end(split) : (split.x + split.runs[0].x + end(split)) / 2;
+    assert.ok(Math.abs(at - edge) < 1e-9, `${align}: ${at}`);
+  }
+  // and right to left, which ends at its right edge
+  const rtl = { fit: 'items', maxWidth: 300, direction: 'rtl' };
+  const [line] = new TextLayout(fonts, spans, style, rtl).lines;
+  assert.ok(Math.abs(end(line) - 300) < 1e-9, `${end(line)}`);
+});
+
 test('TextLayout: a line fits as a browser fits it, each span rounded up to a 64th', () => {
   // A browser rounds each item of a line, an element's text, up to a 64th
   // of a pixel before it adds it (Blink's SnappedWidth), and fits the sum
@@ -1552,4 +1633,98 @@ test('TextLayout: the spacing of a withinLine span is between two letters of a l
   near(own.lines[0].width, 2 * one + 4, 'letter spacing');
   // and the paragraph's shaped runs are as they were for its next layout
   near(lay([{ text: HAN }, spaced, { text: 'x' }]).width, whole.width, 'laid out again');
+});
+
+test('TextLayout: a word of a joining script keeps its forms where a line cuts it, and across a soft hyphen', () => {
+  // CSS Text 3, 5.1: a word broken at no place of its own, or at a hyphen, is
+  // shaped as though it were whole. Each side was shaped alone, so the letter
+  // a line ended on took its final form and the next line's first its initial
+  // one, as two words' would (WPT's overflow-wrap-shaping-001,
+  // line-break-shaping-001, word-break-break-all-004, hyphens-shaping-001).
+  // And a soft hyphen took a word apart on one line as well.
+  //
+  // A face of beh, which joins both ways, alef, which joins the letter before
+  // it alone, and the lam-alef ligature; a glyph's id is the character, and
+  // its form 1 where it joins the one before and 2 where it joins the one after
+  const [BEH, ALEF, LAM] = ['\u0628', '\u0627', '\u0644'];
+  const passed = (ch) => ch === '\u00ad';
+  const joinsNext = (ch) => ch === BEH || ch === LAM || ch === '\u200d';
+  const joinsPrevious = (ch) => joinsNext(ch) || ch === ALEF;
+  const font = {
+    key: 'joining stub',
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    spaceAdvance: () => 5,
+    mayKern: () => false,
+    shape(text, size, { direction }) {
+      const chars = [...text];
+      const beside = (i, step) => {
+        do i += step;
+        while (passed(chars[i]));
+        return chars[i];
+      };
+      const glyphs = [];
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const before = beside(i, -1);
+        const hidden = passed(ch) || ch === '\u200d';
+        const ligates = ch === LAM && chars[i + 1] === ALEF;
+        const after = beside(ligates ? i + 1 : i, 1);
+        const form = hidden
+          ? 'none'
+          : `${ligates ? 'la' : ch}${joinsPrevious(ch) && joinsNext(before ?? '') ? 1 : ''}${!ligates && joinsNext(ch) && joinsPrevious(after ?? '') ? 2 : ''}`;
+        glyphs.push({
+          id: form,
+          ax: hidden ? 0 : ligates ? 15 : 10,
+          dx: 0,
+          dy: 0,
+          codePoints: (ligates ? [ch, ALEF] : [ch]).map((c) => c.codePointAt(0))
+        });
+        if (ligates) i++;
+      }
+      if (direction === 'rtl') glyphs.reverse();
+      return { font: this, size, direction, glyphs, width: glyphs.reduce((w, g) => w + g.ax, 0) };
+    }
+  };
+  const forms = (content, options) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }, options).lines.map(
+      (line) =>
+        line.runs
+          .flatMap((r) => r.run.glyphs.map((g) => g.id))
+          .reverse()
+          .filter((id) => id !== 'none')
+    );
+  const word = BEH.repeat(4);
+  assert.deepEqual(forms(word), [[`${BEH}2`, `${BEH}12`, `${BEH}12`, `${BEH}1`]], 'whole');
+  assert.deepEqual(
+    forms(word, { maxWidth: 20 }),
+    [
+      [`${BEH}2`, `${BEH}12`],
+      [`${BEH}12`, `${BEH}1`]
+    ],
+    'cut in two'
+  );
+  assert.deepEqual(
+    forms(BEH + ALEF + BEH + BEH, { maxWidth: 20 }),
+    [
+      [`${BEH}2`, `${ALEF}1`],
+      [`${BEH}2`, `${BEH}1`]
+    ],
+    'after a letter that joins nothing after it'
+  );
+  // a ligature over the cut: either half joins the other
+  assert.deepEqual(
+    forms(BEH + LAM + ALEF, { maxWidth: 10 }),
+    [[`${BEH}2`], [`${LAM}12`], [`${ALEF}1`]],
+    'a ligature cut in two'
+  );
+  const soft = `${BEH}${BEH}\u00ad${BEH}`;
+  assert.deepEqual(forms(soft), [[`${BEH}2`, `${BEH}12`, `${BEH}1`]], 'a soft hyphen on one line');
+  assert.deepEqual(
+    forms([{ text: BEH + BEH }, { text: '\u00ad' }, { text: BEH }]),
+    [[`${BEH}2`, `${BEH}12`, `${BEH}1`]],
+    'in a span of its own'
+  );
+  const wrapped = forms([{ text: soft, hyphen: '' }], { maxWidth: 20 });
+  assert.deepEqual(wrapped, [[`${BEH}2`, `${BEH}12`], [`${BEH}1`]], 'and wrapped at');
 });

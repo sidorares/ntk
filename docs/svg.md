@@ -266,6 +266,9 @@ drawn: the element on a surface, and the clip's coverage on a second, from
 `opts.surface` or `app.createSurface` — see [Masks](#masks). Where there is
 none, the element is cut to the outlines of all its shapes as one path,
 which is their union wherever they do not overlap, and to a text's box.
+In a luminance mask such an element is drawn twice, its alpha and then its
+luminance, each on a surface cut to the clip, so that a black one hides what
+is under it there too.
 
 A `clip-path` naming something that is not there, or not a clipPath, cuts
 nothing, and so does one naming a clipPath that is `display: none` itself,

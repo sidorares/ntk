@@ -402,6 +402,35 @@ test('SvgView: a mask cuts what it masks, by alpha or by luminance, on the surfa
   wnd.destroy();
 });
 
+test('SvgView: a mark in a luminance mask cut by a clip of several shapes hides what is under it (#596)', async () => {
+  const { wnd, ctx } = freshWindow(96, 32);
+  const masked = (mark) =>
+    '<svg width="32" height="32"><clipPath id="c" clipPathUnits="objectBoundingBox">' +
+    '<rect x="0.125" y="0.125" width="0.25" height="0.25"/><rect x="0.125" y="0.625" width="0.25" height="0.25"/></clipPath>' +
+    `<mask id="m"><rect width="32" height="32" fill="#fff"/>${mark}</mask>` +
+    '<rect width="32" height="32" fill="#ff0000" mask="url(#m)"/></svg>';
+  const cut = 'width="32" height="32" clip-path="url(#c)"';
+  new SvgView(null).setSvg(masked(`<rect ${cut} fill="#000"/>`)).draw(ctx, 0, 0);
+  // half of it: half of the white is left
+  new SvgView(null).setSvg(masked(`<rect ${cut} fill="#000" opacity="0.5"/>`)).draw(ctx, 32, 0);
+  // a group of a black mark and a white one over half of it
+  new SvgView(null)
+    .setSvg(masked('<g clip-path="url(#c)"><rect width="32" height="32"/><rect width="8" height="32" fill="#fff"/></g>'))
+    .draw(ctx, 64, 0);
+
+  const image = await readPixels(ctx, 96, 32);
+  for (const y of [8, 24]) {
+    assert.deepEqual(px(image, 96, 8, y), [255, 255, 255], 'under the black');
+    const half = px(image, 96, 32 + 8, y);
+    near(half[1], 128, 4, 'half of it lets half through');
+    assert.deepEqual(px(image, 96, 64 + 6, y), [255, 0, 0], 'under the white over the black');
+    assert.deepEqual(px(image, 96, 64 + 10, y), [255, 255, 255], 'under the black beside it');
+  }
+  for (const x of [24, 32 + 24, 64 + 24]) assert.deepEqual(px(image, 96, x, 8), [255, 0, 0], 'outside the clip');
+  assert.deepEqual(px(image, 96, 8, 16), [255, 0, 0], 'between its shapes');
+  wnd.destroy();
+});
+
 test('SvgView: a pattern fills with its tile, from its corner, moved by its transform, in either units', async () => {
   // SVG 2, 14.3: a red square in the corner of each tile; the tile's
   // content is set from its corner, x, and repeats across the plane
