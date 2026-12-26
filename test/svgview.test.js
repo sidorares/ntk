@@ -1584,6 +1584,64 @@ test('orient auto turns a marker to the path, and auto-start-reverse turns the s
   nearly(matApply(start, 0, 5), [50, 17.2]);
 });
 
+test('a non-scaling stroke is stroked in the box draw was given, its path where the transforms put it', () => {
+  const strokes = (attrs, inner = '') => {
+    const ctx = mockCtx();
+    const at = [];
+    ctx.stroke = function (path) {
+      at.push({ box: landed(path, this._m), m: this._m.slice(), width: this.lineWidth, style: this.strokeStyle });
+    };
+    ctx.scale(2); // the caller's own, which still scales it
+    new SvgView(null)
+      .setSvg(
+        `<svg viewBox="0 0 10 10">${inner}<g transform="translate(1 1) scale(2 1)">` +
+          `<rect width="3" height="4" fill="none" stroke="red" stroke-width="5" ${attrs}/></g></svg>`
+      )
+      .draw(ctx, 7, 7, 100, 100);
+    assert.deepEqual(ctx._m, [2, 0, 0, 2, 0, 0], 'the context as it was');
+    return at;
+  };
+  const [plain] = strokes('');
+  const [effect] = strokes('vector-effect="non-scaling-stroke"');
+  assert.deepEqual(plain.m, [40, 0, 0, 20, 34, 34]);
+  assert.deepEqual(effect.m, [2, 0, 0, 2, 14, 14]);
+  assert.equal(effect.width, 5);
+  assert.deepEqual(effect.box, plain.box, 'the outline is where it was');
+  // in a style, which wins; and not inherited
+  assert.deepEqual(strokes('style="vector-effect: non-scaling-stroke"')[0].m, effect.m);
+  assert.deepEqual(strokes('vector-effect="non-scaling-stroke" style="vector-effect: none"')[0].m, plain.m);
+  const ctx = mockCtx();
+  ctx.stroke = function () { assert.deepEqual(this._m, [3, 0, 0, 3, 0, 0]); };
+  new SvgView(null)
+    .setSvg('<svg width="10" height="10"><g vector-effect="non-scaling-stroke" transform="scale(3)"><path d="M0 0h1" stroke="red"/></g></svg>')
+    .draw(ctx, 0, 0);
+
+  // a gradient is laid on the element, whose space is not the stroke's
+  const gradient = '<linearGradient id="g"><stop stop-color="red"/></linearGradient>';
+  const { style: g } = strokes('vector-effect="non-scaling-stroke" style="stroke:url(#g)"', gradient)[0];
+  assert.deepEqual([g.x1, g.x2].map((v) => Math.round(v * 1e6) / 1e6), [10, 70]);
+
+  // flat: nothing to stroke
+  const flat = mockCtx();
+  new SvgView(null)
+    .setSvg('<svg width="10" height="10"><path transform="scale(0 1)" d="M0 0h9" stroke="red" vector-effect="non-scaling-stroke"/></svg>')
+    .draw(flat, 0, 0);
+  assert.equal(of(flat.calls, 'stroke').length, 0);
+});
+
+test('a marker in stroke widths takes the width a non-scaling stroke is drawn at', () => {
+  // WPT svg/painting/reftests/marker-units-strokewidth-non-scaling-stroke.svg
+  const { fills } = markerFills(
+    `<svg width="200" height="200"><marker id="m" refY="5" markerWidth="10" markerHeight="10">
+      <path d="M0 0h10v10h-10z" fill="green"/></marker>
+      <path d="M0 5h10" vector-effect="non-scaling-stroke" stroke="red" stroke-width="10"
+        marker-start="url(#m)" transform="scale(10)"/></svg>`,
+    'green'
+  );
+  assert.equal(fills.length, 1);
+  nearly(fills[0][5], [10, 0, 0, 10, 0, 0]);
+});
+
 test('marker-mid goes on every vertex between, turned to the bisector of the turn', () => {
   const { fills } = markerFills(`<svg viewBox="0 0 200 200">
     <defs><marker id="dot" markerWidth="4" markerHeight="4" refX="2" refY="2"
