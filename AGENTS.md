@@ -128,6 +128,8 @@ lib/text/fontsource.js     pluggable FontSource seam and the font-spec
                            resolver: FontconfigFontSource
                            (default), StaticFontSource (data-based, browser-
                            safe), process-wide default override
+lib/text/aat.js            an AAT face's morx is asked only for the features its
+                           feat table lists
 lib/text/font.js           Font: fontkit face — metrics, coverage, shaping
 lib/text/brotlidictionary.js  imported ahead of fontkit: a require.cache
                            stand-in that keeps brotli's static dictionary
