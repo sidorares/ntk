@@ -504,6 +504,28 @@ test('SvgView: a pattern fills with its tile, from its corner, moved by its tran
   wnd.destroy();
 });
 
+test('SvgView: vector-effect non-scaling-stroke draws a stroke at its own width, on a surface as on the window (#595)', async () => {
+  const { wnd, ctx } = freshWindow(160, 40);
+  // a 2px line down the middle of 40, stretched four times across
+  const line = '<path d="M5 0v10" stroke="#ff0000" stroke-width="2" vector-effect="non-scaling-stroke"/>';
+  const widths = [];
+  const draw = (body, x) => new SvgView(null).setSvg(`<svg viewBox="0 0 10 10">${body}</svg>`).draw(ctx, x, 0, 40, 40);
+  draw(line, 0);
+  // on a mask's surface, on a clip's and on a pattern's tile
+  draw(`<mask id="m"><rect width="10" height="10" fill="#fff"/></mask><g mask="url(#m)">${line}<path d="M0 0h10v10"  fill="none"/></g>`, 40);
+  draw(`<clipPath id="c"><rect width="10" height="5"/><rect y="5" width="10" height="5"/></clipPath><g clip-path="url(#c)">${line}</g>`, 80);
+  draw(`<pattern id="p" patternUnits="userSpaceOnUse" width="10" height="10">${line}</pattern><rect width="10" height="10" fill="url(#p)"/>`, 120);
+
+  const image = await readPixels(ctx, 160, 40);
+  for (let at = 0; at < 4; at++) {
+    const red = [];
+    for (let x = 0; x < 40; x++) if (px(image, 160, at * 40 + x, 13)[1] < 128) red.push(x);
+    widths.push(red);
+  }
+  assert.deepEqual(widths, [[19, 20], [19, 20], [19, 20], [19, 20]]);
+  wnd.destroy();
+});
+
 test('SvgView: a clip-path cuts to its clipPath, through a use as Illustrator writes one, and to the union of several shapes', async () => {
   const { wnd, ctx } = freshWindow(128, 64);
   // CSS Zen Garden 215's arm in its circle, in small: the circle in a

@@ -137,6 +137,12 @@ Presentation attributes (also inside inline `style="…"`, which wins):
   or in another unit than `px`, makes the declaration an error, which
   leaves what is inherited; lengths that come to nothing draw the stroke
   solid, as `none` does
+- `vector-effect: non-scaling-stroke`, not inherited: the outline is
+  transformed as ever, and its stroke is as wide, and its dashes as long, as
+  they say in the box `draw` was given, whatever the `viewBox` and the
+  transforms around the element scale by. The transform `draw` was called
+  under still scales it. A marker sized in stroke widths takes that width.
+  The context has to have `getTransform`; without it the stroke scales
 - `transform` — `matrix`, `translate`, `scale`, `rotate` (incl. the
   3-argument center form), `skewX`, `skewY`, in any list combination
 - `color` (for `currentColor`)
