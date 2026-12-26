@@ -1224,6 +1224,45 @@ test('a clipPath of more than one shape is their union: a coverage on one surfac
   assert.equal(of(bare.calls, 'fill').length, 1);
 });
 
+test('in a luminance mask, a mark cut by a clip of more than one shape hides what is under it, then adds its luminance', () => {
+  // issue #596: drawn on a surface of its own, a black mark hid nothing and
+  // added nothing, and the mask was as if it were not there
+  const { made, surface } = surfaces();
+  clipped(
+    '<clipPath id="k"><rect x="10" y="10" width="20" height="20"/><rect x="10" y="60" width="20" height="20"/></clipPath>' +
+      '<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">' +
+      '<rect width="100" height="100" fill="white"/>' +
+      '<rect width="100" height="100" fill="#808080" fill-opacity="0.5" opacity="0.5" clip-path="url(#k)"/></mask>' +
+      '<rect width="100" height="100" fill="green" mask="url(#m)"/>',
+    100,
+    { surface }
+  );
+  const [, mask, coverage, light, cut] = made;
+  assert.equal(made.length, 5);
+  const grey = 0x80 / 255;
+  // each at the mark's own alpha, on a surface with nothing under it
+  assert.deepEqual(of(coverage.ctx.calls, 'fill').map((f) => [f[3], f[4], f[6]]), [['rgba(0, 0, 0, 1)', 0.5, 'source-over']]);
+  assert.deepEqual(
+    of(light.ctx.calls, 'fill').map((f) => [f[3], f[4], f[6]]),
+    [
+      ['rgba(0, 0, 0, 1)', 0.5, 'destination-out'],
+      [`rgba(0, 0, 0, ${(0.2125 + 0.7154 + 0.0721) * grey})`, 0.5, 'lighter']
+    ]
+  );
+  // both cut to the clip, and composited at the group's opacity
+  for (const s of [coverage, light]) {
+    assert.deepEqual(of(s.ctx.calls, 'drawImage').map((d) => [d[1], d[5]]), [[cut, 'destination-in']]);
+  }
+  assert.deepEqual(
+    of(mask.ctx.calls, 'drawImage').map((d) => [d[1], d[2], d[3], d[4], d[5]]),
+    [
+      [coverage, 10, 10, 0.5, 'destination-out'],
+      [light, 10, 10, 0.5, 'lighter']
+    ]
+  );
+  assert.ok(made.every((s) => s.destroyed));
+});
+
 test('a text in a clipPath cuts by its glyphs, whatever its fill', () => {
   const { made, surface } = surfaces();
   clipped(

@@ -128,6 +128,8 @@ lib/text/fontsource.js     pluggable FontSource seam and the font-spec
                            resolver: FontconfigFontSource
                            (default), StaticFontSource (data-based, browser-
                            safe), process-wide default override
+lib/text/aat.js            an AAT face's morx is asked only for the features its
+                           feat table lists
 lib/text/precomposed.js       a letter and its combining marks as the one character
                            a face has for them, where it lacks a mark
 lib/text/font.js           Font: fontkit face — metrics, coverage, shaping
@@ -139,6 +141,8 @@ lib/text/woff2.js          hands the vendored fontkit the runtime's Brotli
                            (node:zlib) for WOFF2 through the fork's
                            setBrotliDecompressor, brotli.js where there is
                            none; a damaged WOFF2 throws at open, naming it
+lib/text/colorglyphs.js    COLR/CPAL colour glyphs (version 0): reading the
+                           layers and palettes, and runs -> one-colour batches
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans

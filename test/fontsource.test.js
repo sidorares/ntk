@@ -217,6 +217,22 @@ test('per-codepoint fallback works through a StaticFontSource', () => {
   assert.equal(fm.fallbackFor(0x10ffff, 'sans-serif'), null);
 });
 
+test("a space after a character of a fallback face is the primary font's", () => {
+  // CSS Fonts 4, 5.3 matches each character on its own, a space among them,
+  // and the primary font has one. Kept in the fallback's run, the space
+  // after an emoji or an ideograph was as wide as that face's
+  const fm = new FontManager({ source: staticSource() });
+  const { runs } = fm.shape('a ℶ b', { family: 'sans-serif', size: 16 });
+  assert.deepEqual(
+    runs.map((r) => [r.text, r.font.postscriptName]),
+    [
+      ['a ', 'KaTeX_Main-Regular'],
+      ['ℶ', 'KaTeX_AMS-Regular'],
+      [' b', 'KaTeX_Main-Regular']
+    ]
+  );
+});
+
 /**
  * A face whose cmap covers characters fontkit can make no glyph of: a
  * KaTeX face with its `glyf` table renamed out of reach. That is what a
