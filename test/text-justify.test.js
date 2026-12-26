@@ -68,6 +68,28 @@ test('every line but the last fills the width, broken where it was', () => {
   assert.equal(justified.width, WIDTH);
 });
 
+test('a line of ideographs is spaced between them, once between two, and beside a space once more', () => {
+  // `text-justify: auto` for a script that has no spaces (CSS Text 3, 7.4):
+  // a line of Chinese or Japanese stayed short of its edge (WPT's
+  // text-align-last-justify-br)
+  const added = (text, room) => {
+    const plain = fonts.layout(text, STYLE);
+    const wide = fonts.layout(text, STYLE, { maxWidth: plain.width + room, justify: 'last' });
+    const [a, b] = [plain, wide].map((l) => advances(l.lines[0]));
+    assert.equal(wide.lines.length, 1);
+    return b.map((g, i) => Math.round((g.ax - a[i].ax) * 100) / 100);
+  };
+  assert.deepEqual(added('\u6771\u4eac\u90fd', 10), [5, 5, 0], 'none after the last');
+  assert.deepEqual(added('a\u6771b', 10), [5, 5, 0], 'either side of one');
+  assert.deepEqual(added('ab\u3042', 10), [0, 10, 0]);
+  // a space has its own, wherever it is, and an ideograph one after it
+  assert.deepEqual(added('\u6771 \u4eac', 10), [5, 5, 0]);
+  assert.deepEqual(added('a \u6771', 10), [0, 10, 0], 'and none before it there');
+  // words of Hangul have spaces
+  assert.deepEqual(added('\ud55c\uad6d \uc5b4', 10), [0, 0, 10, 0]);
+  assert.equal(fonts.justifiesIdeographs, true, 'and says so');
+});
+
 test('the room is shared equally among the spaces inside a line, and none to the one it ends on', () => {
   const plain = layout(WORDS.repeat(2));
   const justified = layout(WORDS.repeat(2), { justify: true });
