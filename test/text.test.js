@@ -366,9 +366,9 @@ test('a no-break space a line ends on keeps its room; spaces and tabs hang', () 
   assert.equal(width('x\t'), width('x'), 'and a tab');
 });
 
-test('white space a face has no glyph for is its space, and a fallback\'s where it has none (issue #649)', () => {
+test('white space a face has no glyph for is its space, or a fallback\'s, and a non-breaking hyphen its hyphen (issue #649)', () => {
   // glyph ids of the fixture's, any that differ in width
-  const [A, SPACE, WIDE] = [11, 72, 14];
+  const [A, SPACE, WIDE, HYPHEN] = [11, 72, 14, 16];
   const layout = (text, ...faces) => {
     const source = new StaticFontSource();
     faces.forEach((glyphs, i) => source.add(withCharacters(glyphs), { family: `F${i}` }));
@@ -396,6 +396,12 @@ test('white space a face has no glyph for is its space, and a fallback\'s where 
   }
   // where none has one it is the missing glyph, as it was
   assert.deepEqual(ids(layout('a a', { 0x61: A })), [A, 0, A]);
+  // the breaking hyphen is a non-breaking one to look at, and the face's own
+  // is as long and as high as its text wants it
+  const hyphened = { 0x61: A, 0x2010: HYPHEN };
+  assert.deepEqual(ids(layout('a\u2011a', hyphened, { 0x2011: WIDE })), [A, HYPHEN, A]);
+  assert.deepEqual(ids(layout('a\u2011a', { ...hyphened, 0x2011: WIDE })), [A, WIDE, A]);
+  assert.deepEqual(ids(layout('a\u2011a', { 0x61: A }, { 0x2011: WIDE })), [A, WIDE, A]);
 });
 
 test('the spaces a line ends on hang across the spans they are in', () => {
