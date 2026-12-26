@@ -6,8 +6,13 @@ on:
   # A push that never reaches Actions — a throttled webhook during an incident,
   # say — leaves master with releasable commits and no release PR, and GitHub
   # does not backfill the run it dropped. Dispatch recovers without having to
-  # land an empty commit on master.
+  # land an empty commit on master. With a tag, it publishes that release:
+  # one that is on GitHub and did not get to npm.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: A release tag to publish to npm, such as v8.32.1; empty runs release-please
+        required: false
 
 permissions: {}
 
@@ -20,23 +25,36 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      sha: ${{ steps.release.outputs.sha }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
+        if: ${{ !inputs.tag }}
 
   publish-npm:
     needs: release-please
-    if: needs.release-please.outputs.release_created
+    if: inputs.tag || needs.release-please.outputs.release_created
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # npm trusted publishing (OIDC) — no token secret needed
     steps:
+      # The release's commit, not the run's. A run that waited in the queue can
+      # find a release merged after the push it is for, and it published its own
+      # commit under that release: 8.32.1 did not get to npm so.
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || needs.release-please.outputs.sha }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
+      - name: Check the version is the release's
+        env:
+          TAG: ${{ inputs.tag || needs.release-please.outputs.tag_name }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          [ "$version" = "$TAG" ] || { echo "package.json is $version, the release is $TAG"; exit 1; }
       # trusted publishing requires npm >= 11.5.1
       - run: npm install -g npm@latest
       - run: npm ci
