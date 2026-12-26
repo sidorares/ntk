@@ -100,3 +100,32 @@ test('whole-pixel line metrics round each of ascent, descent and line gap', asyn
   assert.equal(whole.descent, w.descent);
   assert.equal(whole.baseline, (w.lineHeight - w.ascent - w.descent) / 2 + w.ascent);
 });
+
+/** The font with its typographic line metrics set, and whether it asks for
+ *  its lines to be made from them: bit 7 of `fsSelection`. */
+function typoMetrics(buf, use, [ascender, descender, lineGap]) {
+  const out = Buffer.from(buf);
+  const os2 = records(out).find((r) => r.tag === 'OS/2').offset;
+  const selection = out.readUInt16BE(os2 + 62);
+  out.writeUInt16BE(use ? selection | 0x80 : selection & ~0x80, os2 + 62);
+  out.writeInt16BE(ascender, os2 + 68);
+  out.writeInt16BE(descender, os2 + 70);
+  out.writeInt16BE(lineGap, os2 + 72);
+  return out;
+}
+
+test('a face that asks for its typographic metrics has its lines made from them', () => {
+  // as browsers have it on every platform (issue #615)
+  const typo = [800, -200, 1300];
+  const lines = ({ ascent, descent, lineGap, lineHeight }) => [ascent, descent, lineGap, lineHeight];
+  const asks = Font.fromData(typoMetrics(bytes, true, typo), { key: 'typo' });
+  for (const whole of [false, true]) {
+    lines(asks.metrics(100, whole)).forEach((v, i) => assert.ok(Math.abs(v - [80, 20, 130, 230][i]) < 1e-9));
+  }
+  // the grid a line of it is set on is the same ascent's
+  assert.ok(Math.abs(asks.gridShift(99) - (79 - 79.2)) < 1e-9);
+  // one that does not keeps hhea's
+  const plain = Font.fromData(bytes, { key: 'plain' });
+  const without = Font.fromData(typoMetrics(bytes, false, typo), { key: 'hhea' });
+  assert.deepEqual(lines(without.metrics(100)), lines(plain.metrics(100)));
+});
