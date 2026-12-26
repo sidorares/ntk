@@ -139,6 +139,8 @@ lib/text/woff2.js          hands the vendored fontkit the runtime's Brotli
                            none; a damaged WOFF2 throws at open, naming it
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
+lib/text/spaces.js         the glyphs a face's GSUB and GPOS rules may have right
+                           after a space: which words are shaped together
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
 lib/text/glyphs.js         glyph pages (compact ids) + CompositeGlyphs encoder,
                            bitmap/vector routing policy, glyph-page LRU
