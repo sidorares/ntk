@@ -298,13 +298,14 @@ test('a run with no mark is shaped once, decodes no mark lookup, and comes out a
 
 test('a run holding a mark is shaped again with the real lookups, and so is every run after it', needsFace, () => {
   const { font, asked } = watched(face);
-  const combining = 'e\u0301 a\u0323';
+  // no composed character for either, which a letter with one is set as
+  const combining = 'x\u0301 q\u0323';
   assert.deepEqual(answer(font.shape(combining, 40)), reference(face, combining, 40));
   assert.deepEqual(asked, [undefined, undefined]);
   assert.ok(decodedMarks(font) > 0, 'the real lookups are back');
   asked.length = 0;
   assert.deepEqual(answer(font.shape('File', 40)), reference(face, 'File', 40));
-  assert.deepEqual(answer(font.shape('o\u0302', 40)), reference(face, 'o\u0302', 40));
+  assert.deepEqual(answer(font.shape('x\u0302', 40)), reference(face, 'x\u0302', 40));
   assert.deepEqual(asked, [undefined, undefined], 'once each: nothing left to stand in for');
 });
 
@@ -313,10 +314,12 @@ test('the features a run asks for reach fontkit as asked', needsFace, () => {
   font.shape('File', 40, { features: { liga: false } });
   font.shape('File', 40, { features: ['smcp'] });
   // and a second shaping gets them as asked too, not as fontkit left them
-  font.shape('e\u0301', 40, { features: { liga: false } });
+  font.shape('x\u0301', 40, { features: { liga: false } });
   assert.deepEqual(asked, [{ liga: false }, ['smcp'], { liga: false }, { liga: false }]);
 });
 
+// of the characters the face has for its letters and marks, which is what a
+// decomposed one is set as (lib/text/precomposed.js)
 test('whatever a run holds, the answer is fontkit\'s', needsFace, () => {
   const corpus = [
     'File Edit View',
@@ -331,6 +334,6 @@ test('whatever a run holds, the answer is fontkit\'s', needsFace, () => {
   for (const text of corpus) {
     // a face per text, so every one is its face's first
     const { font } = watched(face);
-    assert.deepEqual(answer(font.shape(text, 40)), reference(face, text, 40), text);
+    assert.deepEqual(answer(font.shape(text, 40)), reference(face, text.normalize('NFC'), 40), text);
   }
 });
