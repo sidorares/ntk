@@ -64,9 +64,18 @@ describe('shaping across spaces', () => {
     assert.deepEqual(glyphs(l), layout('ga lo').width <= apart ? [[id('D')]] : [ids('ga'), ids('lo')]);
     const one = layout('del nod', { maxWidth: Math.max(layout('del').width, layout('nod').width) + 1 });
     assert.deepEqual(glyphs(one), [ids('del'), ids('nod')]);
+    // nor is a word cut that is wider than the ligature it is in, as an icon's
+    // name is in the icon's box
+    const box = { maxWidth: layout('ga lo').width + 1 };
+    assert.ok(box.maxWidth < layout('ga').width);
+    assert.deepEqual(glyphs(layout('ga lo', box)), [[id('D')]]);
+    assert.deepEqual(glyphs(layout('n ga lo', box)), [ids('n'), [id('D')]]);
     // a word before it on the line ends the line and not the ligature
-    const after = layout('sang ga lo', { maxWidth: layout('sang ga').width - 1 });
+    const after = layout('sang ga lo', { maxWidth: layout('sang').width + 1 });
     assert.deepEqual(glyphs(after), [ids('sang'), [id('D')]]);
+    // which goes on the line where it fits and its first word would not
+    const beside = layout('sang ga lo', { maxWidth: layout('sang ga').width - 1 });
+    assert.deepEqual(glyphs(beside), [[...ids('sang '), id('D')]]);
     // and a forced break is no space
     assert.deepEqual(glyphs(layout('ga\nlo')), [ids('ga'), ids('lo')]);
   });
