@@ -78,6 +78,22 @@ test('curves are flattened with antialiased edges', () => {
   assert.ok(partial.length > 0, 'expected antialiased boundary pixels');
 });
 
+// FreeType cuts coverage to a 256th, so an outline that reaches a hair into a
+// pixel leaves it alone. Rounded, a glyph three thousandths of a pixel wider
+// than its box drew a column of 1 in 255 past it.
+test('a glyph covers a pixel by whole 256ths, and one it hardly reaches not at all', () => {
+  const bm = rasterizePath(square(0, 0, 10.003));
+  const at = (x, y) => bm.data[y * bm.width + x];
+  assert.equal(at(9, 5), 255, 'covered');
+  assert.equal(at(10, 5), 0, 'reached by 0.003');
+  assert.equal(at(5, 10), 0, 'and down');
+  const half = rasterizePath(square(0, 0, 10.5));
+  assert.equal(half.data[5 * half.width + 10], 128, 'half covered');
+  // a drawing's shapes are rounded, as pixman rounds them
+  const drawn = rasterizePolys([[0, 0, 10.003, 0, 10.003, 10, 0, 10]], 11, 10);
+  assert.equal(drawn[5 * 11 + 10], 1);
+});
+
 // A pixel's coverage cannot depend on how far the grid reaches past it. An
 // edge crossing the grid's left or right border had each row's span squashed
 // into the grid, which spread the part beyond over the pixels the rest

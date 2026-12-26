@@ -126,6 +126,23 @@ test('a no-break space is a separator, and a line without one keeps its alignmen
   assert.ok(near(first.x, (100 - first.width) / 2, 1e-9), 'centred, as it would be unjustified');
 });
 
+test('a soft hyphen is no separator, and its line opens no gap in a word', () => {
+  // It is shaped as a space of no advance, and took a word's share of the
+  // room (WPT's text-align-justify-shy-001)
+  const pens = (text) => {
+    const [line] = layout(text, { justify: 'all' }).lines;
+    assert.ok(near(rightEdge(line), WIDTH), `${rightEdge(line)}`);
+    return line.runs.flatMap((r) => {
+      let pen = r.x;
+      return r.run.glyphs.flatMap((g) => {
+        const at = (pen += g.ax) - g.ax;
+        return /[a-z]/.test(String.fromCodePoint(...g.codePoints)) ? [Math.round(at * 1e3)] : [];
+      });
+    });
+  };
+  assert.deepEqual(pens('the qu\u00adick bro\u00adwn fox'), pens('the quick brown fox'));
+});
+
 test('a line a forced break ends is set as the last is; `last` sets only those, and `all` every line', () => {
   const text = `${WORDS.repeat(2)}\n${WORDS.repeat(2)}`;
   const plain = layout(text);
