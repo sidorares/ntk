@@ -140,6 +140,10 @@ lib/text/woff2.js          hands the vendored fontkit the runtime's Brotli
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
+lib/text/avar.js           a variable face's instances: avar version 2, and faces
+                           with no gvar, which fontkit cuts wrong or not at all
+lib/text/pairdevices.js    how pairs listed one by one vary their kerning, read
+                           from where the format measures it
 lib/text/glyphs.js         glyph pages (compact ids) + CompositeGlyphs encoder,
                            bitmap/vector routing policy, glyph-page LRU
 lib/image.js               Image: PNG/JPEG decode (pngjs/jpeg-js), a JPEG's EXIF
