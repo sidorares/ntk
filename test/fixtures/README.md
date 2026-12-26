@@ -17,3 +17,12 @@ It is [monelogics](https://github.com/sklinkert/monelogics-font) 3.002
 are unchanged, which is all the tests look at.
 
 Licensed under the SIL Open Font License 1.1 — see `OFL.txt`.
+
+## `NotoSansCJKjp-Regular-subset.otf`
+
+A CID-keyed CFF font of four glyphs, for `test/cff.test.js`: its top DICT has
+`FDSelect` before `CharStrings` (issue #648). It is
+the windowkit fork of fontkit's `test/data/NotoSansCJK/` file of the name, a
+subset of [Noto Sans CJK JP](https://github.com/notofonts/noto-cjk).
+
+Licensed under the SIL Open Font License 1.1 — see `OFL-NotoSansCJK.txt`.
