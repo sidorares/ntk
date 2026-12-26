@@ -1682,6 +1682,21 @@ test('a closed polygon ends where it starts, and comes back into its start by it
   assert.ok(x > 0 && y < 0, `north-east, not (${x}, ${y})`);
 });
 
+test('where a path turns straight back its marker is turned a quarter turn before the way it came', () => {
+  // WPT's markers-orient-002: four of them make a square, each pointing in
+  const { fills } = markerFills(`<svg viewBox="0 0 200 200">
+    <defs><marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0"
+      orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L0 -1" fill="#f00"/></marker></defs>
+    <g marker-start="url(#m)"><path d="M50,0v50z"/><path d="M100,50h-50z"/>
+    <path d="M50,100v-50z"/><path d="M0,50h50z"/></g></svg>`, '#f00');
+  const points = fills.map(({ 5: m }) => {
+    const [x0, y0] = matApply(m, 0, 0);
+    return matApply(m, 0, -1).map((v, i) => Math.round(v - [x0, y0][i]) + 0);
+  });
+  assert.deepEqual(points, [[0, 1], [-1, 0], [0, -1], [1, 0]]);
+});
+
 test('an arc is one segment: no vertex where it was cut into curves', () => {
   const { fills } = markerFills(`<svg viewBox="0 0 200 200">
     <defs><marker id="m" markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse">
@@ -1844,6 +1859,37 @@ test('context-fill in a use paints the use’s fill, with its box, and a nested 
   const gradient = fills[3][3];
   assert.equal(gradient.type, 'linear');
   assert.deepEqual([gradient.x1, gradient.x2], [0, 80], 'across the use’s box, not the rect’s');
+});
+
+test('a context-fill pattern is laid as on its context element: by its box, and in its user space', () => {
+  // WPT's paint-context-008: a use filled with a pattern drew nothing
+  const drawn = (body) => {
+    const ctx = strictCtx();
+    new SvgView(null)
+      .setSvg(
+        `<svg width="100" height="100"><defs>
+        <pattern id="box" width="0.5" height="1" patternContentUnits="objectBoundingBox"><rect width="0.25" height="1" fill="#00f"/></pattern>
+        <pattern id="user" x="3" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#0f0"/></pattern>
+        <g id="g"><rect width="20" height="10" fill="context-fill"/><rect x="20" width="20" height="10" fill="context-fill"/></g>
+        <marker id="m" markerUnits="userSpaceOnUse" orient="90" overflow="visible">
+          <rect width="20" height="10" fill="context-fill"/></marker></defs>${body}</svg>`
+      )
+      .draw(ctx, 0, 0);
+    return of(ctx.calls, 'fill').map((c) => [c[3], ...c[5].map((v) => Math.round(v * 1e6) / 1e6 + 0)]);
+  };
+  // half of the box of both rects is a tile, 20 across, and each rect a tile
+  assert.deepEqual(drawn('<use href="#g" x="10" y="30" fill="url(#box)"/>'), [
+    ['#00f', 40, 0, 0, 10, 10, 30],
+    ['#00f', 40, 0, 0, 10, 30, 30]
+  ]);
+  // and a marker's, however it is turned, is level with the line it marks
+  const [line, ...marked] = drawn('<path d="M20 20 H60" fill="url(#user)" stroke="#000" marker-start="url(#m)"/>');
+  assert.ok(marked.length > 0, 'the marker is filled');
+  for (const [colour, a, b, c, d, e, f] of [line, ...marked]) {
+    assert.equal(colour, '#0f0');
+    assert.deepEqual([a, b, c, d], [1, 0, 0, 1]);
+    assert.deepEqual([(e - 3) % 10, f % 10], [0, 0], 'on the pattern’s own grid');
+  }
 });
 
 test('context-fill and context-stroke with no context element paint nothing, and the rest of the drawing is drawn', () => {

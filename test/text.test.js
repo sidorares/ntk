@@ -145,6 +145,31 @@ test('shapeText splits mixed-direction text into level runs', needsFonts, () => 
   assert.equal(shaped.runs[0].text.trim(), 'abc');
 });
 
+test('a line may break after any space, whatever comes next', () => {
+  // UAX #14 keeps a space with a `!`, a `/` or a closing bracket after it,
+  // and a browser breaks there
+  const fonts = fixedFonts(['KaTeX_Typewriter-Regular.ttf']);
+  const style = { family: 'Test', size: 20 };
+  const ch = new TextLayout(fonts, 'x', style, {}).lines[0].width;
+  const lines = (text, chars, spans = text) => {
+    const layout = new TextLayout(fonts, spans, style, { maxWidth: ch * chars + 0.01, overflowWrap: 'normal' });
+    return layout.lines.map((line) => text.slice(line.start, line.end).trimEnd());
+  };
+  for (const mark of ['!', '?', '/', ')', ']', '}', ',', '.', ':', ';']) {
+    assert.deepEqual(lines(`abc ${mark}de fg`, 4), ['abc', `${mark}de`, 'fg'], mark);
+    assert.deepEqual(lines(`abc ${mark} de`, 4), ['abc', `${mark} de`], mark);
+  }
+  assert.deepEqual(lines('Home / Shop', 5), ['Home', '/', 'Shop']);
+  assert.deepEqual(lines('a  \t! b', 1), ['a', '!', 'b']);
+  // none before a mark with no space, none inside a word, and no line of its
+  // own for a forced break after a space
+  assert.deepEqual(lines('ab!) cd', 1), ['ab!)', 'cd']);
+  assert.deepEqual(lines('ab \ncd', 9), ['ab', 'cd']);
+  // nor inside a group that does not wrap
+  const nowrap = {};
+  assert.deepEqual(lines('ab )cd )ef', 1, [{ text: 'ab )cd', nowrap }, { text: ' )ef' }]), ['ab )cd', ')ef']);
+});
+
 test('a line that wraps at a soft hyphen ends in a hyphen, which it has room for', () => {
   // a monospace face, so a line's width counts its characters
   const fonts = fixedFonts(['KaTeX_Typewriter-Regular.ttf']);
@@ -1597,6 +1622,89 @@ test('Font: an empty glyph at the end of a WOFF glyph table has an empty box', (
   assert.ok(!(box.maxX > box.minX), `an empty box: ${JSON.stringify(box)}`);
   const a = font.fk.glyphForCodePoint(0x41).cbox;
   assert.ok(a.maxX > a.minX, `and a drawn glyph keeps its own: ${JSON.stringify(a)}`);
+});
+
+test('TextLayout: a ligature runs across spans shaped alike, drawn by the one it starts in, and not across a cut', () => {
+  // An inline element's edge with nothing on it breaks no shaping (CSS Text
+  // 3, 7.3), and a word was shaped apart wherever an edge fell in a ligature:
+  // "o<b>f</b>fice" came out with three letters where "office" has one glyph
+  // (WPT's boundary-shaping-001 and -010, shaping_lig-000).
+  const LIGATURES = ['ffi', 'ff', 'fi', '\u0644\u0627'];
+  const BLANK = 3;
+  const font = {
+    key: 'ligature stub',
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    glyphIdFor: () => BLANK,
+    spaceAdvance: () => 5,
+    mayKern: () => false,
+    shape(text, size, { direction }) {
+      const glyphs = [];
+      for (let i = 0; i < text.length; ) {
+        const made = LIGATURES.find((l) => text.startsWith(l, i)) ?? text[i];
+        glyphs.push({
+          id: made,
+          ax: made.length > 1 ? 6 * made.length : 10,
+          dx: 0,
+          dy: 0,
+          codePoints: Array.from(made, (c) => c.codePointAt(0))
+        });
+        i += made.length;
+      }
+      if (direction === 'rtl') glyphs.reverse();
+      return { font: this, size, direction, glyphs, width: glyphs.reduce((w, g) => w + g.ax, 0) };
+    }
+  };
+  const fonts = new FontManager({ source: new StaticFontSource() });
+  const style = { font, size: 16 };
+  /** Every glyph drawn, with where it is drawn, and the blanks left out. */
+  const drawn = (line) =>
+    line.runs.flatMap((r) => {
+      let pen = r.x;
+      return r.run.glyphs.flatMap((g) => {
+        const at = pen + g.dx;
+        pen += g.ax;
+        return g.id === BLANK ? [] : [[g.id, at]];
+      });
+    });
+  const spans = (...texts) => texts.map((t) => (typeof t === 'string' ? { text: t } : t));
+  const lay = (content, options) => new TextLayout(fonts, content, style, options);
+
+  const whole = lay('office');
+  assert.deepEqual(drawn(whole.lines[0]), [
+    ['o', 0],
+    ['ffi', 10],
+    ['c', 28],
+    ['e', 38]
+  ]);
+  const cut = lay(spans('of', { text: 'f', color: 'red' }, 'ice'));
+  assert.deepEqual(drawn(cut.lines[0]), drawn(whole.lines[0]), 'one glyph, where the whole word has it');
+  assert.equal(cut.width, whole.width);
+  // each span has its letter's share of it, so a caret in it stands where it
+  // does in the whole
+  for (let i = 0; i <= 6; i++) {
+    assert.ok(Math.abs(cut.caretPosition(i).x - whole.caretPosition(i).x) < 1e-6, `the caret at ${i}`);
+  }
+
+  // right to left the glyph starts at its left, which is the later span's end
+  const lamAlef = '\u0628\u0644\u0627\u0628';
+  const rtl = lay(lamAlef);
+  const rtlCut = lay(spans('\u0628\u0644', { text: '\u0627', color: 'red' }, '\u0628'));
+  assert.deepEqual(drawn(rtlCut.lines[0]).sort(), drawn(rtl.lines[0]).sort());
+
+  // a word that is cut into lines is drawn a line at a time: no ligature runs
+  // from one to the next, nor leaves its place blank
+  const narrow = lay(spans('of', { text: 'f', color: 'red' }, 'ice'), { maxWidth: 20 });
+  assert.deepEqual(
+    narrow.lines.map((line) => drawn(line).map(([id]) => id)),
+    [['o', 'f'], ['f', 'i'], ['c', 'e']]
+  );
+
+  // and an edge with room on one side parts that side alone
+  const ids = (content) => drawn(lay(content).lines[0]).map(([id]) => id);
+  assert.deepEqual(ids(spans('of', { text: 'f', shapeApart: 'before' }, 'ice')), ['o', 'f', 'fi', 'c', 'e']);
+  assert.deepEqual(ids(spans('of', { text: 'f', shapeApart: 'after' }, 'ice')), ['o', 'ff', 'i', 'c', 'e']);
+  assert.deepEqual(ids(spans('of', { text: 'f', shapeApart: true }, 'ice')), ['o', 'f', 'f', 'i', 'c', 'e']);
 });
 
 test('TextLayout: the spacing of a withinLine span is between two letters of a line, and none at its end', () => {

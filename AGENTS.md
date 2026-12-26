@@ -152,6 +152,10 @@ lib/text/avar.js           a variable face's instances: avar version 2, and face
                            with no gvar, which fontkit cuts wrong or not at all
 lib/text/pairdevices.js    how pairs listed one by one vary their kerning, read
                            from where the format measures it
+lib/text/reverse.js        reverse chaining substitutions (GSUB type 8), which
+                           fontkit has not, read and applied around it
+lib/text/ignorables.js     a default-ignorable character the face's GSUB put a
+                           glyph in place of keeps it
 lib/text/glyphs.js         glyph pages (compact ids) + CompositeGlyphs encoder,
                            bitmap/vector routing policy, glyph-page LRU
 lib/image.js               Image: PNG/JPEG decode (pngjs/jpeg-js), a JPEG's EXIF

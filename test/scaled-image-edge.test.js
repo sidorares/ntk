@@ -104,3 +104,63 @@ test("an image drawn at its own size is untouched by the clamp", async () => {
   ctx.drawImage(image, 10, 10);
   assertCrisp(await pixels(ctx), 10, 10, 4, 4, BLUE);
 });
+
+/** What `draw` leaves under each transform that puts a 15 by 15 rectangle at
+ *  the origin exactly on the pixels from 10, 10 to 40, 40. */
+async function onWholePixels(draw) {
+  for (const [name, turn] of [
+    ["a scale", (c) => c.transform(2, 0, 0, 2, 10, 10)],
+    ["a flip", (c) => c.transform(-2, 0, 0, 2, 40, 10)],
+    ["a quarter turn", (c) => c.transform(0, 2, -2, 0, 40, 10)],
+  ]) {
+    const ctx = freshCtx();
+    ctx.save();
+    turn(ctx);
+    draw(ctx);
+    ctx.restore();
+    const at = await pixels(ctx);
+    assert.doesNotThrow(() => assertCrisp(at, 10, 10, 30, 30, BLUE), name);
+  }
+}
+
+test("an image a transform puts on whole pixels is its colour out to its edge", async () => {
+  const data = Buffer.alloc(3 * 3 * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([0, 0, 255, 255], i);
+  const image = new Image({ width: 3, height: 3, data });
+  await onWholePixels((ctx) => ctx.drawImage(image, 0, 0, 15, 15));
+});
+
+test("coverage a transform puts on whole pixels is filled out to its edge", async () => {
+  const coverage = new Surface(app, { width: 3, height: 3, format: "a8" });
+  coverage.render((c) => {
+    c.fillStyle = "white";
+    c.fillRect(0, 0, 3, 3);
+  });
+  await onWholePixels((ctx) => {
+    ctx.fillStyle = "blue";
+    ctx.drawImage(coverage, 0, 0, 15, 15);
+  });
+  coverage.destroy();
+});
+
+test("a turned image is nothing in the corners of its box", async () => {
+  const data = Buffer.alloc(3 * 3 * 4);
+  for (let i = 0; i < data.length; i += 4) data.set([0, 0, 255, 255], i);
+  const image = new Image({ width: 3, height: 3, data });
+  const ctx = freshCtx();
+  ctx.save();
+  ctx.translate(30, 30);
+  ctx.rotate(Math.PI / 4);
+  ctx.drawImage(image, -10, -10, 20, 20);
+  ctx.restore();
+  const at = await pixels(ctx);
+  assert.deepEqual(at(30, 30), BLUE);
+  for (const [x, y] of [
+    [17, 17],
+    [42, 17],
+    [17, 42],
+    [42, 42],
+  ]) {
+    assert.deepEqual(at(x, y), WHITE, `corner (${x}, ${y})`);
+  }
+});
