@@ -319,6 +319,72 @@ test('FontManager.load accepts font bytes', () => {
   assert.equal(fm.match('Frak'), font);
 });
 
+test('a list of families is gone through in order, whether a family is loaded or the source\'s', () => {
+  // CSS takes the first family in the list that there is (CSS Fonts 4, 5.3):
+  // a loaded face was taken over a family of the source's named before it
+  const source = staticSource();
+  source.add(bytes('KaTeX_Typewriter-Regular.ttf'), { family: 'Mono' });
+  source.alias('monospace', 'Mono');
+  const fm = new FontManager({ source });
+  const own = fm.match('Mono');
+  const mine = fm.load(bytes('KaTeX_Fraktur-Regular.ttf'), { family: 'Mine' });
+  for (const list of ['Mono, Mine', 'mono, Mine, serif', 'Nowhere, Mono, Mine', 'monospace, Mine']) {
+    assert.equal(fm.match(list).key, own.key, list);
+  }
+  // a family there is none of is passed by, whatever the source has for it
+  for (const list of ['Mine, Mono', 'Nowhere, Mine, Mono', 'cursive, Mine', 'Nowhere, "mine"']) {
+    assert.equal(fm.match(list).key, mine.key, list);
+  }
+  // a name both have is the loaded face's
+  const both = fm.load(bytes('KaTeX_Script-Regular.ttf'), { family: 'Mono' });
+  assert.equal(fm.match('Mono, Mine').key, both.key);
+  assert.equal(fm.match('Nowhere, Mono').key, both.key);
+});
+
+test('a word laid out before a family of its list is loaded is shaped again after', () => {
+  // it kept the missing glyph of the face before it, where the list's main
+  // face was the same after as before
+  const fm = new FontManager({ source: new StaticFontSource() });
+  fm.source.add(bytes('KaTeX_Typewriter-Regular.ttf'), { family: 'Other' });
+  fm.load(bytes('KaTeX_Main-Regular.ttf'), { family: 'Mine' });
+  const drawn = (family) => fm.layout('\u2136', { family, size: 20 }).lines[0].runs[0].run;
+  assert.equal(drawn('Mine, Late').glyphs[0].id, 0);
+  const elsewhere = drawn('Mine');
+  fm.load(bytes('KaTeX_AMS-Regular.ttf'), { family: 'Late' });
+  assert.equal(drawn('Mine, Late').font.postscriptName, 'KaTeX_AMS-Regular');
+  assert.ok(drawn('Mine, Late').glyphs[0].id > 0);
+  assert.equal(drawn('Mine').glyphs, elsewhere.glyphs, 'and text that does not name it is kept');
+});
+
+test('a source is asked for the families before a loaded one, once, and may have no fonts', () => {
+  const asked = [];
+  const file = join(fontDir, 'KaTeX_Main-Regular.ttf');
+  const candidate = { path: file, postscriptName: 'KaTeX_Main-Regular', families: ['Main Text', 'Main'] };
+  const source = {
+    matchFirst: (pattern) => (asked.push(pattern.family), candidate),
+    matchSorted: () => [candidate]
+  };
+  const fm = new FontManager({ source });
+  const mine = fm.load(bytes('KaTeX_Fraktur-Regular.ttf'), { family: 'Mine' });
+  assert.equal(fm.match('Mine, Main').key, mine.key);
+  assert.deepEqual(asked, [], 'a loaded face named first asks nothing');
+  assert.equal(fm.match('Elsewhere, Other, Mine, Main').key, mine.key, 'one put in their place is none of them');
+  assert.deepEqual(asked, ['Elsewhere,Other']);
+  assert.equal(fm.match('maintext, Mine').postscriptName, 'KaTeX_Main-Regular');
+  assert.equal(fm.match('cursive, Mine').postscriptName, 'KaTeX_Main-Regular', 'a generic is what it is answered with');
+
+  const failing = (code) => {
+    const matchSorted = () => {
+      throw Object.assign(new Error('nothing here'), { code });
+    };
+    const alone = new FontManager({ source: { matchSorted } });
+    return [alone, alone.load(bytes('KaTeX_Main-Regular.ttf'), { family: 'ui' })];
+  };
+  const [none, ui] = failing('ERR_NTK_NO_FONTS');
+  assert.equal(none.match('Arial, ui').key, ui.key);
+  assert.throws(() => failing('EOTHER')[0].match('Arial, ui'), /nothing here/);
+});
+
 // `app.fonts.load` registers faces the manager matches itself, ahead of any
 // source. It took the face nearest in weight, so a regular and a bold loaded
 // that way set 520 in the regular, where the same two faces found through
