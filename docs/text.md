@@ -50,7 +50,8 @@ layout.draw(ctx, 16, 60);
    as Noto Color Emoji and EmojiOne ship on most Linux desktops) is passed
    by for the next face that has the character, and where none has it the
    character draws as the missing glyph. It used to be chosen, and the
-   shaper threw on its null glyph.
+   shaper threw on its null glyph. A private-use character is looked for the
+   same way, unless the style [says otherwise](#private-use-characters).
 4. **Shape** — [fontkit](https://www.npmjs.com/package/fontkit) applies
    OpenType GSUB/GPOS: kerning, ligatures, contextual forms for complex
    scripts (Arabic joining etc.). RTL runs come back in visual order.
@@ -393,7 +394,9 @@ your own `Render` requests.
   CSS picks, as a font source's are — see
   [fonts.md](fonts.md#loading-a-font-file-directly).
 
-- `fallbackFor(codepoint, family, opts)` → `Font | null`
+- `fallbackFor(codepoint, family, opts)` → `Font | null` — `opts` takes
+  `weight`, `style` and
+  [`privateUseFallback`](#private-use-characters)
 - `shape(text, style)` → shaped runs (see below)
 - `layout(content, style, options)` → `TextLayout`
 
@@ -450,6 +453,24 @@ Both are per span as well as on the base style. The shaping memo keys a word
 by its features, language and spacing as well as its face and size, so a
 word shaped plain never answers for the same word with `tnum` or the other
 way round.
+
+#### Private-use characters
+
+What a private-use character stands for (U+E000–F8FF and planes 15 and 16)
+is up to the font that has it. By default one the primary font lacks is
+looked for as any character is, in every installed font: a terminal's prompt
+finds its symbols in an icon font nobody named. CSS wants the opposite, since
+what an unrelated font has at that code point means something else (CSS Fonts
+4, 5.3), and `privateUseFallback: false` is that:
+
+```js
+app.fonts.layout('\ue0ad', { family: 'Arial, My Icons', size: 16, privateUseFallback: false });
+```
+
+The character is then drawn from the families the style names, installed or
+registered with `load`, and where none of them has it, as the first one's
+missing glyph. Other characters fall back as they always do. It is per span
+as well as on the base style, and part of the shaping memo's key.
 
 #### A face's first shaping, and its marks
 
