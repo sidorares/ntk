@@ -1682,6 +1682,21 @@ test('a closed polygon ends where it starts, and comes back into its start by it
   assert.ok(x > 0 && y < 0, `north-east, not (${x}, ${y})`);
 });
 
+test('where a path turns straight back its marker is turned a quarter turn before the way it came', () => {
+  // WPT's markers-orient-002: four of them make a square, each pointing in
+  const { fills } = markerFills(`<svg viewBox="0 0 200 200">
+    <defs><marker id="m" markerWidth="4" markerHeight="4" refX="0" refY="0"
+      orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 L0 -1" fill="#f00"/></marker></defs>
+    <g marker-start="url(#m)"><path d="M50,0v50z"/><path d="M100,50h-50z"/>
+    <path d="M50,100v-50z"/><path d="M0,50h50z"/></g></svg>`, '#f00');
+  const points = fills.map(({ 5: m }) => {
+    const [x0, y0] = matApply(m, 0, 0);
+    return matApply(m, 0, -1).map((v, i) => Math.round(v - [x0, y0][i]) + 0);
+  });
+  assert.deepEqual(points, [[0, 1], [-1, 0], [0, -1], [1, 0]]);
+});
+
 test('an arc is one segment: no vertex where it was cut into curves', () => {
   const { fills } = markerFills(`<svg viewBox="0 0 200 200">
     <defs><marker id="m" markerWidth="4" markerHeight="4" markerUnits="userSpaceOnUse">
