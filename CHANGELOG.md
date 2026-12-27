@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.32.2](https://github.com/sidorares/ntk/compare/v8.32.1...v8.32.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **text:** shape and draw what fontkit 2.0.4-windowkit.7 does ([#662](https://github.com/sidorares/ntk/issues/662)) ([fbccd34](https://github.com/sidorares/ntk/commit/fbccd34de62b4cc36f156e01dfb62069bf6c95d6))
+
 ## [8.32.1](https://github.com/sidorares/ntk/compare/v8.32.0...v8.32.1) (2026-12-26)
 
 
