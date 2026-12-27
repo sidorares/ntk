@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.33.1](https://github.com/sidorares/ntk/compare/v8.33.0...v8.33.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **image:** a JPEG has the pixels libjpeg makes of it ([#667](https://github.com/sidorares/ntk/issues/667)) ([892536b](https://github.com/sidorares/ntk/commit/892536b86983bd1813527f756f224ab1311dc456))
+
 ## [8.33.0](https://github.com/sidorares/ntk/compare/v8.32.2...v8.33.0) (2026-12-27)
 
 
