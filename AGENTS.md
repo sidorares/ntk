@@ -269,11 +269,10 @@ What that means in practice:
   offered upstream (foliojs/fontkit#389); it is not waited for. What cannot
   be made around it is the fork's, and ntk carries the fork's build: see
   "The fontkit fork".
-- **ESM**, Node >= 18.19. No TypeScript for now (a possible later migration —
-  keep JSDoc accurate instead). `process.getBuiltinModule` (Node >= 20.16) is
-  reached through `lib/builtin.js`, which falls back to `createRequire` below
-  that. `Symbol.dispose`/`using` (Node >= 20.4) degrade gracefully on 18: the
-  method is parked but inert, and `destroy()` + the GC fallback still run.
+- **ESM**, Node >= 20.19. No TypeScript for now (a possible later migration —
+  keep JSDoc accurate instead). CI runs the suite on Node 22, 24 and 26. Node
+  20, past its end of life, has the `smoke` job alone (`scripts/smoke.mjs`):
+  every entry point imports and a drawing reads back.
 - **Browser-bundleable lib/**: never statically import node builtins in
   `lib/` — fetch them lazily via `builtin('node:...')` (which wraps
   `process.getBuiltinModule` behind a capability check) and route

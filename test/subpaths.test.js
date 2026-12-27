@@ -89,7 +89,7 @@ for (const [specifier, allowed] of [
 test('ntk/package.json resolves, for the tools that read a dependency\'s version, and loads nothing', () => {
   // bundlers, React Native's resolver and version reporters read it this
   // way, and an exports map that leaves it out is ERR_PACKAGE_PATH_NOT_EXPORTED.
-  // require, since node 18.19 has no import attribute to import JSON with;
+  // require, which reads JSON with no import attribute;
   // import.meta.resolve is the resolver that import goes through
   const own = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const pkg = createRequire(import.meta.url)('ntk/package.json');
