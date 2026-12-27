@@ -158,8 +158,11 @@ lib/text/ignorables.js     a default-ignorable character the face's GSUB put a
                            glyph in place of keeps it
 lib/text/glyphs.js         glyph pages (compact ids) + CompositeGlyphs encoder,
                            bitmap/vector routing policy, glyph-page LRU
-lib/image.js               Image: PNG/JPEG decode (pngjs/jpeg-js), a JPEG's EXIF
+lib/image.js               Image: PNG/JPEG decode (pngjs/jpeg.js), a JPEG's EXIF
                            orientation, server upload cache
+lib/jpeg.js                JPEG decoder: jpeg-js's reading of the file, then
+                           libjpeg's inverse DCT, chroma interpolation and
+                           colours, to the same pixels
 lib/widgets/svgview.js     SvgView widget: static SVG via Path2D + 2d context
 lib/vendor/fontkit.js      the windowkit fork of fontkit, built; made by
                            scripts/vendor-fontkit.mjs, never edited (see

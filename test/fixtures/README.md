@@ -26,3 +26,11 @@ the windowkit fork of fontkit's `test/data/NotoSansCJK/` file of the name, a
 subset of [Noto Sans CJK JP](https://github.com/notofonts/noto-cjk).
 
 Licensed under the SIL Open Font License 1.1 — see `OFL-NotoSansCJK.txt`.
+
+## `jpeg/`
+
+One 35 by 21 picture of coloured blocks, whose colours change inside a stored
+chroma sample, encoded with libjpeg-turbo 3.2.0's `cjpeg -quality 85` at the
+`-sample` each is named for (`2x2-narrow` is 4 by 5 pixels of it). Beside each
+is what `djpeg -ppm` makes of it, which `test/image.test.js` holds
+`decodeImage` to, pixel for pixel.
