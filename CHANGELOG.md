@@ -10,6 +10,11 @@
 ## [8.32.1](https://github.com/sidorares/ntk/compare/v8.32.0...v8.32.1) (2026-12-26)
 
 
+### Features
+
+* **svg:** vector-effect: non-scaling-stroke ([#608](https://github.com/sidorares/ntk/issues/608)) ([6782d8d](https://github.com/sidorares/ntk/commit/6782d8d7cea8c04788b76b54fdb527f4bb0b0791)), refs [#595](https://github.com/sidorares/ntk/issues/595)
+
+
 ### Bug Fixes
 
 * **text:** a list of families is gone through in order, loaded or installed ([#658](https://github.com/sidorares/ntk/issues/658)) ([38ac8fe](https://github.com/sidorares/ntk/commit/38ac8fe28c92e52e3e49d6a181f8c7d1bf528530)), refs [#646](https://github.com/sidorares/ntk/issues/646)
