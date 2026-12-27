@@ -1,7 +1,7 @@
 // Inert stub: pngjs' browser build drags in a whole browserify polyfill
 // forest (zlib/stream/util/assert); PNG decoding is not needed by the
 // playground demos, so loadImage()/decodeImage() of PNG data throws here.
-// JPEG decoding (jpeg-js, pure JS) still works.
+// JPEG decoding (lib/jpeg.js, pure JS) still works.
 'use strict';
 
 class PNG {

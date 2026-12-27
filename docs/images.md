@@ -1,9 +1,9 @@
 # Images
 
 PNG and JPEG decoding is client-side and pure JS
-([pngjs](https://www.npmjs.com/package/pngjs),
-[jpeg-js](https://www.npmjs.com/package/jpeg-js) — no native modules). A
-decoded `Image` is independent of any X connection; the first time it is
+([pngjs](https://www.npmjs.com/package/pngjs), and a decoder of ntk's own
+made from [jpeg-js](https://www.npmjs.com/package/jpeg-js) — no native
+modules). A decoded `Image` is independent of any X connection; the first time it is
 drawn it uploads to that server as a 32-bit ARGB pixmap and is cached, so
 repeated draws cost a single server-side composite.
 
@@ -63,6 +63,16 @@ wnd.map();
   usable; the server resources are also reclaimed by GC as a fallback (see
   [resource management](resource-management.md))
 
+## JPEG pixels
+
+A JPEG comes out with the pixels libjpeg makes of it with its default
+settings, which are the ones browsers show: the same inverse DCT, the same
+rounding, and chroma stored at half the width, the height or both (4:2:2,
+4:4:0, 4:2:0, as most photographs are) interpolated between its samples
+rather than repeated. Baseline and progressive files are read, in grey,
+YCbCr, RGB and Adobe's CMYK; a file of more than 100 megapixels, or one that
+needs more than 512 MB to decode, throws.
+
 ## Orientation
 
 A camera held upright still reads its sensor sideways, and says so in the
@@ -86,7 +96,7 @@ four orientations that turn a quarter.
 Only the tag is read — tag `0x0112` of IFD0 in the first APP1 segment that
 carries Exif, in either byte order — and a value it cannot read leaves the
 image as stored. The turn is one pass over the pixels, ~18ms at 12
-megapixels against ~800ms for jpeg-js to decode them. PNG has no
+megapixels against 250 to 420ms to decode them. PNG has no
 orientation here: an `eXIf` chunk is not read.
 
 To keep the stored pixels — an editor that shows the tag, or an app that
