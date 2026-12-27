@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.33.0](https://github.com/sidorares/ntk/compare/v8.32.2...v8.33.0) (2026-12-27)
+
+
+### Features
+
+* require Node 20.19, and test on 22, 24 and 26 ([#665](https://github.com/sidorares/ntk/issues/665)) ([f1f4e52](https://github.com/sidorares/ntk/commit/f1f4e525c4023e116d816e08eef518a42440ff05))
+
 ## [8.32.2](https://github.com/sidorares/ntk/compare/v8.32.1...v8.32.2) (2026-12-27)
 
 
