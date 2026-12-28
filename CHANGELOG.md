@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.33.3](https://github.com/sidorares/ntk/compare/v8.33.2...v8.33.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **text:** a font that runs programs shapes faster, and a deleted glyph keeps its characters ([#684](https://github.com/sidorares/ntk/issues/684)) ([ffdd135](https://github.com/sidorares/ntk/commit/ffdd13505c2a261541446de3cae659a76e68ed2c))
+* **text:** letters are kerned across a soft hyphen or a joiner ([#683](https://github.com/sidorares/ntk/issues/683)) ([1ee596a](https://github.com/sidorares/ntk/commit/1ee596a79b96664ffcf2f70b5c8a53f3a42bab5c)), refs [#679](https://github.com/sidorares/ntk/issues/679)
+* **text:** letters around a soft hyphen are ligated where no line ends on it ([#681](https://github.com/sidorares/ntk/issues/681)) ([0153ae4](https://github.com/sidorares/ntk/commit/0153ae4bedf9f363f759c9faebc19a828baf422f))
+* **text:** the caret spreads a cluster over the glyphs after it that carry no characters ([#670](https://github.com/sidorares/ntk/issues/670)) ([3c143c6](https://github.com/sidorares/ntk/commit/3c143c6a1853c482c22d70a17697efe9c0b4afe0))
+
 ## [8.33.2](https://github.com/sidorares/ntk/compare/v8.33.1...v8.33.2) (2026-12-28)
 
 
