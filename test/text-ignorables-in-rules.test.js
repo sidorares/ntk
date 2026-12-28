@@ -61,3 +61,52 @@ test('and so in a layout, whose text may be in spans of its own', () => {
   const spans = [`le${JOINER}`, `${JOINER}n${JOINER}`, `${JOINER}l`].map((text) => ({ text }));
   assert.deepEqual(laidOut(spans), ids('leNl'));
 });
+
+test('and across a soft hyphen that no line ends on, though one may', () => {
+  assert.deepEqual(laidOut(`le${SOFT_HYPHEN}n`), ids('leN'));
+  assert.deepEqual(laidOut(`g${SOFT_HYPHEN}al`), ids('Dl'));
+  assert.deepEqual(laidOut([{ text: `le${SOFT_HYPHEN}`, color: 'red' }, { text: 'n' }]), ids('leN'));
+  // a span set apart from its neighbours, by a margin say, is shaped apart
+  assert.deepEqual(laidOut([{ text: `le${SOFT_HYPHEN}`, shapeApart: true }, { text: 'n' }]), ids('len'));
+});
+
+test('a line that ends on a soft hyphen is shaped as it is, and has room for its hyphen', () => {
+  const width = (part) => shapeText(fonts, part, STYLE).runs.reduce((w, run) => w + run.width, 0);
+  const hyphen = new TextLayout(fonts, `l${SOFT_HYPHEN}l`, STYLE, { maxWidth: width('l') }).lines[0].runs.at(-1);
+  assert.ok(hyphen.hyphen && hyphen.width > 0);
+  let ended = 0;
+  for (const written of [
+    'll-eg-an-el g-a n-g-ale-n g-a-ga le-n-g-a',
+    // the last of a few shaped as one goes on to the next line, or all but the
+    // first of them, still as one; and what goes on may do so twice
+    'll le-n-ga-e-n-ga',
+    'le-n-ga-ll',
+    'l-g-a-l-l',
+    'en-g-a-l-l',
+    'a ll-le-n-l'
+  ]) {
+    const text = written.replaceAll('-', SOFT_HYPHEN);
+    const breaks = [...text].flatMap((c, i) => (c === ' ' || c === SOFT_HYPHEN ? [i + 1] : [])).concat(text.length);
+    const soft = (end) => end < text.length && text[end - 1] === SOFT_HYPHEN;
+    // a line that has room for the widest part and a hyphen, to one with room for all
+    const widest = Math.max(...text.split(/[ \u00ad]/).map(width));
+    for (let maxWidth = Math.ceil(widest + hyphen.width); maxWidth < width(text) + 1; maxWidth++) {
+      let at = 0;
+      for (const line of new TextLayout(fonts, text, STYLE, { maxWidth }).lines) {
+        // the furthest break the text up to which fits
+        const fits = (b) => width(text.slice(at, b).trimEnd()) + (soft(b) ? hyphen.width : 0) <= maxWidth;
+        const end = breaks.filter((b) => b > at && fits(b)).at(-1);
+        const name = `${written} in ${maxWidth}, from ${at}`;
+        assert.deepEqual([line.start, line.end], [at, end], name);
+        const runs = line.runs.filter((r) => !r.hyphen).map((r) => r.run);
+        assert.deepEqual(drawn(runs), shaped(text.slice(at, end).trimEnd()), name);
+        const hyphens = line.runs.filter((r) => r.hyphen).map((r) => r.width);
+        assert.deepEqual(hyphens, soft(end) ? [hyphen.width] : [], name);
+        if (soft(end)) ended++;
+        at = end;
+      }
+      assert.equal(at, text.length);
+    }
+  }
+  assert.ok(ended > 20, 'lines did end on one');
+});

@@ -108,6 +108,8 @@ XRender glyph ids are client-assigned, and ntk exploits that:
   each apart, as a browser does. A face's GSUB and GPOS say once whether it
   has any (`lib/text/spaces.js`), and nearly none has. An AAT face, one with
   a `morx` table, is not read for them.
+  The parts of a word around a soft hyphen are shaped together the same way,
+  in any face: its ligatures go on past a soft hyphen no line ends on.
 - A paragraph's layout up to the line fill is kept as well: its spans with
   their faces resolved, its bidi levels, and its text cut into shaped UAX#14
   tokens. None of that depends on the width, so a layout of the same
