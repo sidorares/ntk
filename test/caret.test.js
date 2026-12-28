@@ -233,6 +233,29 @@ test('ligature clusters: interior indices interpolate proportionally', () => {
   assert.equal(layout.indexAt(8, 1), 2);
 });
 
+test('a cluster goes on over the glyphs after it that carry no characters', () => {
+  const fm = manager();
+  // what a font's substitutions make of three letters: a glyph of no width
+  // that has them all, then glyphs with none
+  const layout = fm.layout('abc', style);
+  const line = layout.lines[0];
+  const r = line.runs[0];
+  const glyph = (ax, ...codePoints) => ({ id: 999, ax, dx: 0, dy: 0, codePoints });
+  line.runs[0] = {
+    ...r,
+    width: 30,
+    run: { ...r.run, width: 30, glyphs: [glyph(0, 0x61, 0x62, 0x63), glyph(25), glyph(-10), glyph(15)] }
+  };
+  line.width = 30;
+  line._trailing = null;
+  assert.deepEqual(
+    [0, 1, 2, 3].map((i) => layout.caretPosition(i).x),
+    [0, 10, 20, 30]
+  );
+  assert.equal(layout.indexAt(11, 1), 1);
+  assert.equal(layout.indexAt(19, 1), 2);
+});
+
 test('rtl base direction: trailing spaces extend the caret leftwards', () => {
   const fm = manager();
   // an rtl paragraph made of ltr words: base level 1, right-aligned by
