@@ -1783,22 +1783,15 @@ test('TextLayout: the spacing of a withinLine span is between two letters of a l
   near(lay([{ text: HAN }, spaced, { text: 'x' }]).width, whole.width, 'laid out again');
 });
 
-test('TextLayout: a word of a joining script keeps its forms where a line cuts it, and across a soft hyphen', () => {
-  // CSS Text 3, 5.1: a word broken at no place of its own, or at a hyphen, is
-  // shaped as though it were whole. Each side was shaped alone, so the letter
-  // a line ended on took its final form and the next line's first its initial
-  // one, as two words' would (WPT's overflow-wrap-shaping-001,
-  // line-break-shaping-001, word-break-break-all-004, hyphens-shaping-001).
-  // And a soft hyphen took a word apart on one line as well.
-  //
-  // A face of beh, which joins both ways, alef, which joins the letter before
-  // it alone, and the lam-alef ligature; a glyph's id is the character, and
-  // its form 1 where it joins the one before and 2 where it joins the one after
-  const [BEH, ALEF, LAM] = ['\u0628', '\u0627', '\u0644'];
-  const passed = (ch) => ch === '\u00ad';
+// A face of beh, which joins both ways, alef, which joins the letter before
+// it alone, and the lam-alef ligature; a glyph's id is the character, and
+// its form 1 where it joins the one before and 2 where it joins the one after
+const [BEH, ALEF, LAM] = ['\u0628', '\u0627', '\u0644'];
+function joiningStub() {
+  const passed = (ch) => ch === '\u00ad' || ch === '\u2060';
   const joinsNext = (ch) => ch === BEH || ch === LAM || ch === '\u200d';
   const joinsPrevious = (ch) => joinsNext(ch) || ch === ALEF;
-  const font = {
+  return {
     key: 'joining stub',
     metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
     hasGlyph: () => true,
@@ -1834,6 +1827,16 @@ test('TextLayout: a word of a joining script keeps its forms where a line cuts i
       return { font: this, size, direction, glyphs, width: glyphs.reduce((w, g) => w + g.ax, 0) };
     }
   };
+}
+
+test('TextLayout: a word of a joining script keeps its forms where a line cuts it, and across a soft hyphen', () => {
+  // CSS Text 3, 5.1: a word broken at no place of its own, or at a hyphen, is
+  // shaped as though it were whole. Each side was shaped alone, so the letter
+  // a line ended on took its final form and the next line's first its initial
+  // one, as two words' would (WPT's overflow-wrap-shaping-001,
+  // line-break-shaping-001, word-break-break-all-004, hyphens-shaping-001).
+  // And a soft hyphen took a word apart on one line as well.
+  const font = joiningStub();
   const forms = (content, options) =>
     new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }, options).lines.map(
       (line) =>
@@ -1875,4 +1878,73 @@ test('TextLayout: a word of a joining script keeps its forms where a line cuts i
   );
   const wrapped = forms([{ text: soft, hyphen: '' }], { maxWidth: 20 });
   assert.deepEqual(wrapped, [[`${BEH}2`, `${BEH}12`], [`${BEH}1`]], 'and wrapped at');
+});
+
+test('TextLayout: a word is one word across a character that is not seen, which the face has no glyph for', () => {
+  // A soft hyphen a face lacks was looked for in the fallbacks, and the word
+  // shaped as three texts: the letters either side of it took the forms of a
+  // word's end and start (WPT's hyphens-shaping-001, in Noto Naskh Arabic).
+  // hb-shape gives the letters the forms they have in the word unhyphenated.
+  const other = { ...joiningStub(), key: 'another face' };
+  const font = { ...joiningStub(), hasGlyph: (cp) => cp === 0x20 || (cp >= 0x600 && cp < 0x700) };
+  const fonts = new FontManager({ source: new StaticFontSource() });
+  fonts.fallbackFor = () => other;
+  const lay = (content, options) => new TextLayout(fonts, content, { font, size: 20 }, options).lines;
+  const forms = (lines) =>
+    lines.map((line) =>
+      line.runs
+        .flatMap((r) => r.run.glyphs.map((g) => g.id))
+        .reverse()
+        .filter((id) => id !== 'none')
+    );
+  const joined = [[`${BEH}2`, `${BEH}12`, `${BEH}12`, `${BEH}1`]];
+  // a soft hyphen, and a word joiner
+  for (const unseen of ['\u00ad', '\u2060']) {
+    const name = unseen.codePointAt(0).toString(16);
+    const lines = lay(BEH + BEH + unseen + BEH + BEH);
+    assert.deepEqual(forms(lines), joined, `U+${name} in one span`);
+    assert.ok(
+      lines[0].runs.every((r) => r.run.font === font),
+      `U+${name} is no reason for another face`
+    );
+    assert.deepEqual(
+      forms(lay([{ text: BEH + BEH }, { text: unseen, color: 'red' }, { text: BEH + BEH }])),
+      joined,
+      `U+${name} in a span of its own`
+    );
+  }
+  assert.deepEqual(
+    forms(lay([{ text: BEH + BEH }, { text: '\u00ad', hyphen: '' }, { text: BEH + BEH }], { maxWidth: 20 })),
+    [
+      [`${BEH}2`, `${BEH}12`],
+      [`${BEH}12`, `${BEH}1`]
+    ],
+    'and where a line breaks there'
+  );
+});
+
+test('TextLayout: a joining word in spans that meet at joiners is shaped as one', () => {
+  // A joiner either side of the edge gives the letters the forms they have
+  // together, so the two alone looked as though they could be shaped apart.
+  // A font may go by more of the word: Noto Sans Mongolian has another medial
+  // na between two others (WPT's shaping-023). This one has forms of its own
+  // for three letters and more.
+  const stub = joiningStub();
+  const font = {
+    ...stub,
+    shape(text, size, options) {
+      const run = stub.shape(text, size, options);
+      const letters = text.split(BEH).length - 1;
+      // numbers, as a face's are: the layout sorts them to compare two sets
+      for (const g of run.glyphs) g.id = g.id === 'none' ? 0 : Number(g.id.slice(1)) + (letters > 2 ? 100 : 0);
+      return { ...run, font: this };
+    }
+  };
+  const ids = (content) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }).lines[0].runs
+      .flatMap((r) => r.run.glyphs.map((g) => g.id))
+      .filter((id) => id !== 0);
+  const J = '\u200d';
+  const word = [BEH + J, J + BEH + J, J + BEH];
+  assert.deepEqual(ids(word.map((text, i) => ({ text, color: `#00000${i}` }))), ids(word.join('')));
 });

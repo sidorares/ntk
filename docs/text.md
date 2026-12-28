@@ -52,6 +52,8 @@ layout.draw(ctx, 16, 60);
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph. A private-use character is looked for the
    same way, unless the style [says otherwise](#private-use-characters).
+   A character that is not to be seen, such as a soft hyphen or a joiner,
+   never changes the font: the word it is in is shaped as one.
    A no-break space or a tab the face has no glyph for is set as its space,
    and a non-breaking hyphen as its hyphen. A space it has none for is the
    next face's that has one.
