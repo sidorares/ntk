@@ -52,6 +52,9 @@ layout.draw(ctx, 16, 60);
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph. A private-use character is looked for the
    same way, unless the style [says otherwise](#private-use-characters).
+   Chinese, Japanese and Korean share the Han letters and draw them each
+   their own way: with a [`language`](#language) that is one of theirs, the
+   letters they share fall back to a font of that language.
    A character that is not to be seen, such as a soft hyphen or a joiner,
    never changes the font: the word it is in is shaped as one. It is in the
    run as the face's space, with no advance. In a face with no space it has
@@ -460,7 +463,7 @@ may be empty.
   [fonts.md](fonts.md#loading-a-font-file-directly).
 
 - `fallbackFor(codepoint, family, opts)` → `Font | null` — `opts` takes
-  `weight`, `style` and
+  `weight`, `style`, [`language`](#language) and
   [`privateUseFallback`](#private-use-characters)
 - `shape(text, style)` → shaped runs (see below)
 - `layout(content, style, options)` → `TextLayout`
@@ -650,6 +653,19 @@ app.fonts.layout([
   { text: 'something happened' }
 ], { family: 'sans-serif', size: 16 }, { maxWidth: 300 });
 ```
+
+<a id="language"></a>`language` does two things. The font's shaping goes by
+it as an OpenType language system, `'TRK '` or `'ZHS '`, which picks its
+`locl` forms. And a fallback goes by it for Han, kana, Hangul, bopomofo and
+their punctuation: Chinese in a family with no Han letters is set in a
+Chinese font, simplified or of Taiwan or Hong Kong, where it was set in the
+first font with the letter, most often a Japanese one. For that a BCP 47 tag
+is read as well: `'zh'`, `'zh-Hant'`, `'zh-HK'`, `'ja'`, `'ko'`. A font the
+`family` list names is still before one of the language. Text with no
+`language`, or with one that writes no Han, falls back as it would without.
+The first fallback for a language costs one `fc-match` a family and face, and
+is kept: about 70 ms with 1,900 faces installed, on a Mac, and 6 ms with 300,
+on Linux.
 
 Spans that share a truthy `nowrap` have no break opportunity inside them or
 between them — not at a space, a hyphen or a slash, nor between two

@@ -244,6 +244,11 @@ A source is any object with:
 - `covers(candidate, codepoint)` → boolean *(optional)* — cheap coverage
   pre-filter for fallback; when absent, candidates are opened and checked
   with `hasGlyph()`.
+- `matchLanguage({ family, weight, style }, lang)` → array of candidates
+  *(optional)* — the faces that draw the Han letters as a language does, best
+  first: `lang` is `zh-cn`, `zh-tw`, `zh-hk`, `ja` or `ko`, from the text's
+  [`language`](text.md#language). May be empty. When absent, a fallback takes
+  the chain whatever the language, as it does with `StaticFontSource`.
 - `isOfFamily(candidate, name)` → boolean *(optional)* — whether a candidate
   is a face of that family rather than one put in its place, asked for a
   style with [`privateUseFallback: false`](text.md#private-use-characters);
