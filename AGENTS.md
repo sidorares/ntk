@@ -144,6 +144,8 @@ lib/text/woff2.js          hands the vendored fontkit the runtime's Brotli
 lib/text/colorglyphs.js    COLR/CPAL colour glyphs (version 0): reading the
                            layers and palettes, and runs -> one-colour batches
 lib/text/fontmanager.js    FontManager (app.fonts): match/load/fallback
+lib/text/language.js       which of the languages that share the Han letters a
+                           run is in, for the fallback to ask a font of it
 lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
 lib/text/spaces.js         the glyphs a face's GSUB and GPOS rules may have right
                            after a space: which words are shaped together
