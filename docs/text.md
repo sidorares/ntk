@@ -497,7 +497,8 @@ everything built on them follows: a layout's widths and line fill, its
 alignment, `caretPosition`/`indexAt` and the drawing. The gap is on each
 glyph's right in an RTL run as in an LTR one, as CoreText and browsers set
 it, so a line that changes direction keeps one gap between every two
-neighbours.
+neighbours. The gap is never inside a grapheme cluster, and a Bengali
+ya-phala is in one with the vowel before it.
 
 A spaced run turns the optional ligatures off (`liga`, `clig`, `dlig`,
 `hlig`) — an `fi` drawn as one glyph cannot open in the middle — unless the
