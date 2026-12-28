@@ -53,7 +53,10 @@ layout.draw(ctx, 16, 60);
    shaper threw on its null glyph. A private-use character is looked for the
    same way, unless the style [says otherwise](#private-use-characters).
    A character that is not to be seen, such as a soft hyphen or a joiner,
-   never changes the font: the word it is in is shaped as one.
+   never changes the font: the word it is in is shaped as one. It is in the
+   run as the face's space, with no advance. In a face with no space it has
+   no glyph, and its character is in the `codePoints` of the one beside it: a
+   run of nothing else has no `glyphs`.
    A no-break space or a tab the face has no glyph for is set as its space,
    and a non-breaking hyphen as its hyphen. A space it has none for is the
    next face's that has one.

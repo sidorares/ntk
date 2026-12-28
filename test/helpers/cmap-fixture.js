@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'MonelogicsSubset[wght].ttf');
 
 /** The fixture's bytes, its cmap mapping just the code points of `glyphs`,
- *  each to its glyph id. */
-export function withCharacters(glyphs) {
+ *  each to its glyph id; or those of another face made from it. */
+export function withCharacters(glyphs, from = readFileSync(FIXTURE)) {
   const map = Object.entries(glyphs).map(([cp, id]) => [Number(cp), id]);
   map.sort((a, b) => a[0] - b[0]);
   // one format 12 subtable, a group a character
@@ -26,7 +26,6 @@ export function withCharacters(glyphs) {
     cmap.writeUInt32BE(id, 36 + i * 12);
   });
   // put after the rest of the file, and the table record pointed at it
-  const from = readFileSync(FIXTURE);
   const at = (from.length + 3) & ~3;
   const out = Buffer.alloc(at + cmap.length);
   from.copy(out);
