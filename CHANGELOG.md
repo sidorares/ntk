@@ -1,5 +1,15 @@
 # Changelog
 
+## [8.33.2](https://github.com/sidorares/ntk/compare/v8.33.1...v8.33.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* **text:** a Bengali vowel and its ya-phala are one letter ([#677](https://github.com/sidorares/ntk/issues/677)) ([757c10f](https://github.com/sidorares/ntk/commit/757c10f01a996abe6a12b2a9d4644ec2b2b1783b))
+* **text:** a joiner between letters leaves them in the rules of their font ([#680](https://github.com/sidorares/ntk/issues/680)) ([0d8375b](https://github.com/sidorares/ntk/commit/0d8375bab37a5e9e8a5077c5e7b1d2c5dd5a6829)), refs [#672](https://github.com/sidorares/ntk/issues/672)
+* **text:** a mark on a space stays on it when the space is spaced apart ([#676](https://github.com/sidorares/ntk/issues/676)) ([b997bc0](https://github.com/sidorares/ntk/commit/b997bc08d1939ca5ad25796ddc76266360e97aca))
+* **text:** a word is one word across a character that is not seen ([#675](https://github.com/sidorares/ntk/issues/675)) ([23df6a4](https://github.com/sidorares/ntk/commit/23df6a44530e1a7e204ab1a399ee848fa86dd1ac))
+
 ## [8.33.1](https://github.com/sidorares/ntk/compare/v8.33.0...v8.33.1) (2026-12-27)
 
 
