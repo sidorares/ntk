@@ -1927,15 +1927,15 @@ test('TextLayout: a joining word in spans that meet at joiners is shaped as one'
   // A joiner either side of the edge gives the letters the forms they have
   // together, so the two alone looked as though they could be shaped apart.
   // A font may go by more of the word: Noto Sans Mongolian has another medial
-  // na between two others (WPT's shaping-023). This one has a form for the
-  // number of letters in the text.
+  // na between two others (WPT's shaping-023). This one has forms of its own
+  // for three letters and more.
   const stub = joiningStub();
   const font = {
     ...stub,
     shape(text, size, options) {
       const run = stub.shape(text, size, options);
       const letters = text.split(BEH).length - 1;
-      for (const g of run.glyphs) if (g.id !== 'none') g.id += `/${letters}`;
+      for (const g of run.glyphs) if (g.id !== 'none' && letters > 2) g.id += '/long';
       return { ...run, font: this };
     }
   };
