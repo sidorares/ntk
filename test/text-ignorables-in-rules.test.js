@@ -12,7 +12,7 @@ import FontManager from '../lib/text/fontmanager.js';
 import { StaticFontSource } from '../lib/text/fontsource.js';
 import { TextLayout } from '../lib/text/layout.js';
 import { shapeText } from '../lib/text/shape.js';
-import { chained, ligatures, substitution, withLayoutTables } from './helpers/layout-tables-fixture.js';
+import { chained, kerning, ligatures, substitution, withLayoutTables } from './helpers/layout-tables-fixture.js';
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'MonelogicsSubset[wght].ttf');
 
@@ -109,4 +109,21 @@ test('a line that ends on a soft hyphen is shaped as it is, and has room for its
     }
   }
   assert.ok(ended > 20, 'lines did end on one');
+});
+
+test('two letters are kerned across a character that is not seen', () => {
+  const GPOS = { features: { kern: [0] }, lookups: [kerning(id('l'), id('e'), -200)] };
+  const kerned = fontsWith(withLayoutTables({ GPOS }));
+  const width = (content) => new TextLayout(kerned, content, STYLE).width;
+  const near = (a, b, name) => assert.ok(Math.abs(a - b) < 1e-6, `${name}: ${a}, ${b}`);
+  const pair = width('le');
+  assert.ok(pair < width('l') + width('e') - 1);
+  for (const between of [JOINER, SOFT_HYPHEN, SOFT_HYPHEN + JOINER]) {
+    near(width(`l${between}e`), pair, escape(between));
+    near(width([{ text: `l${between}`, color: 'red' }, { text: 'e' }]), pair, `in two spans, ${escape(between)}`);
+  }
+  // and not where a line ends between them: the hyphen comes after the first
+  const { lines } = new TextLayout(kerned, `l${SOFT_HYPHEN}e`, STYLE, { maxWidth: pair - 1 });
+  assert.equal(lines.length, 2);
+  near(lines[0].runs[0].width, width('l'), 'the first alone');
 });
