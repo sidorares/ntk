@@ -51,6 +51,12 @@ export const substitution = (from, id) => ({ type: 1, sub: block([2, to(0), 1, i
 /** A single adjustment of a glyph's advance, in font units. */
 export const adjustment = (id, by) => ({ type: 1, sub: block([1, to(0), 4, by], [coverage(id)]) });
 
+/** A pair's kerning, in font units: the first glyph's advance, by the second. */
+export const kerning = (first, second, by) => ({
+  type: 2,
+  sub: block([1, to(0), 4, 0, 1, to(1)], [coverage(first), u16(1, second, by)])
+});
+
 /** A GSUB or a GPOS of `lookups`, `features` naming those each applies. */
 function layoutTable({ features, lookups }) {
   const tags = Object.keys(features).sort();
