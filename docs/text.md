@@ -52,6 +52,8 @@ layout.draw(ctx, 16, 60);
    character draws as the missing glyph. It used to be chosen, and the
    shaper threw on its null glyph. A private-use character is looked for the
    same way, unless the style [says otherwise](#private-use-characters).
+   A character that is not to be seen, such as a soft hyphen or a joiner,
+   never changes the font: the word it is in is shaped as one.
    A no-break space or a tab the face has no glyph for is set as its space,
    and a non-breaking hyphen as its hyphen. A space it has none for is the
    next face's that has one.
@@ -106,6 +108,9 @@ XRender glyph ids are client-assigned, and ntk exploits that:
   each apart, as a browser does. A face's GSUB and GPOS say once whether it
   has any (`lib/text/spaces.js`), and nearly none has. An AAT face, one with
   a `morx` table, is not read for them.
+  The parts of a word around a soft hyphen are shaped together the same way,
+  in any face: its kerning and its ligatures go on past a soft hyphen no line
+  ends on.
 - A paragraph's layout up to the line fill is kept as well: its spans with
   their faces resolved, its bidi levels, and its text cut into shaped UAX#14
   tokens. None of that depends on the width, so a layout of the same
@@ -497,7 +502,10 @@ everything built on them follows: a layout's widths and line fill, its
 alignment, `caretPosition`/`indexAt` and the drawing. The gap is on each
 glyph's right in an RTL run as in an LTR one, as CoreText and browsers set
 it, so a line that changes direction keeps one gap between every two
-neighbours.
+neighbours. The gap is never inside a grapheme cluster, and a Bengali
+ya-phala is in one with the vowel before it. A combining mark after a space
+stays on the space where the font anchors it there, whatever spacing the
+space has.
 
 A spaced run turns the optional ligatures off (`liga`, `clig`, `dlig`,
 `hlig`) — an `fi` drawn as one glyph cannot open in the middle — unless the

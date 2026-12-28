@@ -355,3 +355,116 @@ test('a word across spans shaped alike keeps its kerning, and each span its glyp
   const before = new TextLayout(fonts, [{ text: 'A', shapeApart: true }, { text: 'V' }], style);
   assert.equal(before.width, apart);
 });
+
+test('a mark on a space is on it whatever room the space has', () => {
+  // A face of letters 10 wide and spaces 8 wide, whose acute is 6 to the left
+  // of the pen on a letter and 8 on a space, where hb-shape has it for WPT's
+  // word-spacing-combining-mark-001 and -002. A run of spaces with a spacing
+  // of its own is shaped apart from the mark after it, which was then set at
+  // the pen, past the room.
+  const MARK = '\u0301';
+  const font = {
+    key: 'marks on spaces',
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    spaceAdvance: () => 8,
+    mayKern: () => false,
+    shape(text, size, { direction }) {
+      const chars = [...text];
+      const glyphs = chars.map((ch, i) => {
+        const base = chars[i - 1];
+        const mark = ch === MARK;
+        // from the pen after the base, or before it where text runs left
+        const reach = base === ' ' ? 8 : 6;
+        return {
+          id: ch,
+          ax: mark ? 0 : ch === ' ' ? 8 : 10,
+          dx: !mark || base === undefined ? 0 : direction === 'rtl' ? 1 : -reach,
+          dy: mark && base !== undefined ? -2 : 0,
+          codePoints: [ch.codePointAt(0)]
+        };
+      });
+      if (direction === 'rtl') glyphs.reverse();
+      return { font: this, size, direction, glyphs, width: glyphs.reduce((w, g) => w + g.ax, 0) };
+    }
+  };
+  const lay = (content, options) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }, options);
+  // where each glyph is drawn, from the line's left
+  const drawn = (layout) =>
+    layout.lines.map((line) => {
+      let pen = 0;
+      return Object.fromEntries(
+        line.runs.flatMap((r) => r.run.glyphs.map((g) => {
+          const at = [g.id, [pen + g.dx, g.dy]];
+          pen += g.ax;
+          return at;
+        }))
+      );
+    });
+  const spaced = (letter) => [
+    { text: letter },
+    { text: ' ', letterSpacing: 100, kernAcross: true },
+    { text: MARK }
+  ];
+  // the space is at 10, and so is the mark
+  assert.deepEqual(drawn(lay(`A ${MARK}`))[0][MARK], [10, -2], 'as shaped');
+  assert.deepEqual(drawn(lay(spaced('A')))[0][MARK], [10, -2], 'with room after the space');
+  assert.deepEqual(drawn(lay([{ text: `A ${MARK}`, letterSpacing: 5 }]))[0][MARK], [15, -2], 'and after each letter');
+  // right to left the mark is drawn at the left end, before the room, and the
+  // space is after it, beside the letter
+  const plain = drawn(lay(`\u05d0 ${MARK}`, { direction: 'rtl' }))[0];
+  const roomy = drawn(lay(spaced('\u05d0'), { direction: 'rtl' }))[0];
+  assert.deepEqual(plain[MARK], [1, -2]);
+  assert.deepEqual(roomy[MARK], [101, -2], 'right to left');
+  // a mark a line starts has nothing to be on
+  assert.deepEqual(drawn(lay([{ text: `A\n${MARK}` }]))[1][MARK], [0, 0]);
+});
+
+test('a Bengali vowel and its ya-phala are one letter, to space and to cut', () => {
+  // The first letter of the word for "antigua": a, virama, ya, then the sign
+  // aa. UAX#29 joins what is around a virama after a consonant only, so the
+  // ya began a letter of its own (WPT's letter-spacing-bengali-yaphala-001).
+  // hb-shape has the four as one cluster.
+  const LETTER = '\u0985\u09cd\u09af\u09be';
+  const KA = '\u0995';
+  // the virama and the ya are one glyph, the ya-phala, as in every such face
+  const font = {
+    key: 'ya-phala',
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    spaceAdvance: () => 5,
+    mayKern: () => false,
+    shape(text, size, { direction }) {
+      const glyphs = (text.match(/\u09cd\u09af|./gsu) ?? []).map((part) => ({
+        id: part,
+        ax: 10,
+        dx: 0,
+        dy: 0,
+        codePoints: [...part].map((c) => c.codePointAt(0))
+      }));
+      return { font: this, size, direction, glyphs, width: 10 * glyphs.length };
+    }
+  };
+  const lay = (text, style, options) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), text, { font, size: 20, ...style }, options);
+  const word = LETTER + KA + LETTER;
+  const spaced = lay(word, { letterSpacing: 3 });
+  assert.deepEqual(
+    spaced.lines[0].runs.flatMap((r) => r.run.glyphs.map((g) => g.ax)),
+    [10, 10, 13, 13, 10, 10, 13],
+    'one gap after the letter, which is three glyphs'
+  );
+  // room for the ka, the vowel and the ya-phala, and not for the sign
+  const cut = lay(KA + LETTER, {}, { maxWidth: 35 });
+  assert.deepEqual(
+    cut.lines.map((l) => l.runs.map((r) => r.run.text).join('')),
+    [KA, LETTER],
+    'and a line is not cut in it'
+  );
+  // a vowel and a ya with no virama between are two
+  assert.deepEqual(
+    lay('\u0985\u09af', { letterSpacing: 3 }).lines[0].runs.flatMap((r) => r.run.glyphs.map((g) => g.ax)),
+    [13, 13]
+  );
+});
