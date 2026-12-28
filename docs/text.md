@@ -500,7 +500,9 @@ alignment, `caretPosition`/`indexAt` and the drawing. The gap is on each
 glyph's right in an RTL run as in an LTR one, as CoreText and browsers set
 it, so a line that changes direction keeps one gap between every two
 neighbours. The gap is never inside a grapheme cluster, and a Bengali
-ya-phala is in one with the vowel before it.
+ya-phala is in one with the vowel before it. A combining mark after a space
+stays on the space where the font anchors it there, whatever spacing the
+space has.
 
 A spaced run turns the optional ligatures off (`liga`, `clig`, `dlig`,
 `hlig`) — an `fi` drawn as one glyph cannot open in the middle — unless the
