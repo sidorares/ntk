@@ -1922,3 +1922,28 @@ test('TextLayout: a word is one word across a character that is not seen, which 
     'and where a line breaks there'
   );
 });
+
+test('TextLayout: a joining word in spans that meet at joiners is shaped as one', () => {
+  // A joiner either side of the edge gives the letters the forms they have
+  // together, so the two alone looked as though they could be shaped apart.
+  // A font may go by more of the word: Noto Sans Mongolian has another medial
+  // na between two others (WPT's shaping-023). This one has a form for the
+  // number of letters in the text.
+  const stub = joiningStub();
+  const font = {
+    ...stub,
+    shape(text, size, options) {
+      const run = stub.shape(text, size, options);
+      const letters = text.split(BEH).length - 1;
+      for (const g of run.glyphs) if (g.id !== 'none') g.id += `/${letters}`;
+      return { ...run, font: this };
+    }
+  };
+  const ids = (content) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }).lines[0].runs
+      .flatMap((r) => r.run.glyphs.map((g) => g.id))
+      .filter((id) => id !== 'none');
+  const J = '\u200d';
+  const word = [BEH + J, J + BEH + J, J + BEH];
+  assert.deepEqual(ids(word.map((text, i) => ({ text, color: `#00000${i}` }))), ids(word.join('')));
+});
