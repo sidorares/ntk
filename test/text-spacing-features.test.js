@@ -420,3 +420,51 @@ test('a mark on a space is on it whatever room the space has', () => {
   // a mark a line starts has nothing to be on
   assert.deepEqual(drawn(lay([{ text: `A\n${MARK}` }]))[1][MARK], [0, 0]);
 });
+
+test('a Bengali vowel and its ya-phala are one letter, to space and to cut', () => {
+  // The first letter of the word for "antigua": a, virama, ya, then the sign
+  // aa. UAX#29 joins what is around a virama after a consonant only, so the
+  // ya began a letter of its own (WPT's letter-spacing-bengali-yaphala-001).
+  // hb-shape has the four as one cluster.
+  const LETTER = '\u0985\u09cd\u09af\u09be';
+  const KA = '\u0995';
+  // the virama and the ya are one glyph, the ya-phala, as in every such face
+  const font = {
+    key: 'ya-phala',
+    metrics: () => ({ ascent: 16, descent: 4, lineHeight: 20 }),
+    hasGlyph: () => true,
+    spaceAdvance: () => 5,
+    mayKern: () => false,
+    shape(text, size, { direction }) {
+      const glyphs = (text.match(/\u09cd\u09af|./gsu) ?? []).map((part) => ({
+        id: part,
+        ax: 10,
+        dx: 0,
+        dy: 0,
+        codePoints: [...part].map((c) => c.codePointAt(0))
+      }));
+      return { font: this, size, direction, glyphs, width: 10 * glyphs.length };
+    }
+  };
+  const lay = (text, style, options) =>
+    new TextLayout(new FontManager({ source: new StaticFontSource() }), text, { font, size: 20, ...style }, options);
+  const word = LETTER + KA + LETTER;
+  const spaced = lay(word, { letterSpacing: 3 });
+  assert.deepEqual(
+    spaced.lines[0].runs.flatMap((r) => r.run.glyphs.map((g) => g.ax)),
+    [10, 10, 13, 13, 10, 10, 13],
+    'one gap after the letter, which is three glyphs'
+  );
+  // room for the ka, the vowel and the ya-phala, and not for the sign
+  const cut = lay(KA + LETTER, {}, { maxWidth: 35 });
+  assert.deepEqual(
+    cut.lines.map((l) => l.runs.map((r) => r.run.text).join('')),
+    [KA, LETTER],
+    'and a line is not cut in it'
+  );
+  // a vowel and a ya with no virama between are two
+  assert.deepEqual(
+    lay('\u0985\u09af', { letterSpacing: 3 }).lines[0].runs.flatMap((r) => r.run.glyphs.map((g) => g.ax)),
+    [13, 13]
+  );
+});
