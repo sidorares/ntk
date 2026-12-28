@@ -156,8 +156,8 @@ lib/text/reverse.js        reverse chaining substitutions (GSUB type 8), which
                            fontkit has not, read and applied around it
 lib/text/graphemes.js      grapheme clusters: Intl.Segmenter's, with a Bengali
                            ya-phala kept with the vowel before it
-lib/text/ignorables.js     a default-ignorable character the face's GSUB put a
-                           glyph in place of keeps it
+lib/text/ignorables.js     which characters are default ignorables; one the face's
+                           GSUB put a glyph in place of keeps it
 lib/text/glyphs.js         glyph pages (compact ids) + CompositeGlyphs encoder,
                            bitmap/vector routing policy, glyph-page LRU
 lib/image.js               Image: PNG/JPEG decode (pngjs/jpeg.js), a JPEG's EXIF
