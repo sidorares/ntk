@@ -1,5 +1,13 @@
 # Changelog
 
+## [8.33.4](https://github.com/sidorares/ntk/compare/v8.33.3...v8.33.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* **text:** Chinese and Korean fall back to a font of their own language ([#689](https://github.com/sidorares/ntk/issues/689)) ([b1c8b76](https://github.com/sidorares/ntk/commit/b1c8b76d77e7ed13126932ba09d62f061c431e4b)), refs [#687](https://github.com/sidorares/ntk/issues/687)
+* **text:** no box for an unseen character in a font with no space ([#686](https://github.com/sidorares/ntk/issues/686)) ([4a8a06a](https://github.com/sidorares/ntk/commit/4a8a06a9176080b3fe0f5c7f8f7228e8672a45d4)), refs [#685](https://github.com/sidorares/ntk/issues/685)
+
 ## [8.33.3](https://github.com/sidorares/ntk/compare/v8.33.2...v8.33.3) (2026-12-28)
 
 
