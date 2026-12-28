@@ -49,6 +49,8 @@ export function chained(type, before, input, lookup) {
 
 export const substitution = (from, id) => ({ type: 1, sub: block([2, to(0), 1, id], [coverage(from)]) });
 /** A single adjustment of a glyph's advance, in font units. */
+/** A multiple substitution of no glyphs: `id` is deleted. */
+export const deletion = (id) => ({ type: 2, sub: block([1, to(0), 1, to(1)], [coverage(id), u16(0)]) });
 export const adjustment = (id, by) => ({ type: 1, sub: block([1, to(0), 4, by], [coverage(id)]) });
 
 /** A pair's kerning, in font units: the first glyph's advance, by the second. */
