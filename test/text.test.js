@@ -1935,14 +1935,15 @@ test('TextLayout: a joining word in spans that meet at joiners is shaped as one'
     shape(text, size, options) {
       const run = stub.shape(text, size, options);
       const letters = text.split(BEH).length - 1;
-      for (const g of run.glyphs) if (g.id !== 'none' && letters > 2) g.id += '/long';
+      // numbers, as a face's are: the layout sorts them to compare two sets
+      for (const g of run.glyphs) g.id = g.id === 'none' ? 0 : Number(g.id.slice(1)) + (letters > 2 ? 100 : 0);
       return { ...run, font: this };
     }
   };
   const ids = (content) =>
     new TextLayout(new FontManager({ source: new StaticFontSource() }), content, { font, size: 20 }).lines[0].runs
       .flatMap((r) => r.run.glyphs.map((g) => g.id))
-      .filter((id) => id !== 'none');
+      .filter((id) => id !== 0);
   const J = '\u200d';
   const word = [BEH + J, J + BEH + J, J + BEH];
   assert.deepEqual(ids(word.map((text, i) => ({ text, color: `#00000${i}` }))), ids(word.join('')));
