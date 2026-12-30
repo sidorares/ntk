@@ -1481,8 +1481,9 @@ kiosk.setCursor('none'); // pointer invisible over this window
 wnd.setCursor(null); // back to inheriting the parent's cursor
 ```
 
-Cursors come from the standard X11 `cursor` font. Names are CSS-like and
-resolve to cursorfont.h glyph indices; a raw glyph index (any `XC_*`
+Named cursors come from the standard X11 `cursor` font. Every keyword CSS has
+for `cursor` is a name, the nearest glyph standing in where the font has none,
+and they resolve to cursorfont.h glyph indices; a raw glyph index (any `XC_*`
 constant) is accepted too. Unknown names throw synchronously, listing the
 valid names. Created cursors are server-side resources, cached per
 connection on `app.cursors` and freed on `app.close()`.
@@ -1507,20 +1508,44 @@ nothing. It is created once per connection and freed with the rest.
 
 | name | cursor font glyph |
 |---|---|
-| `default`, `arrow` | `XC_left_ptr` (68) |
-| `text` | `XC_xterm` (152) |
+| `default`, `arrow`, `auto`, `alias`, `context-menu` | `XC_left_ptr` (68) |
+| `text`, `vertical-text` | `XC_xterm` (152) |
 | `pointer`, `hand` | `XC_hand2` (60) |
-| `wait` | `XC_watch` (150) |
-| `move` | `XC_fleur` (52) |
-| `crosshair` | `XC_crosshair` (34) |
+| `wait`, `progress` | `XC_watch` (150) |
+| `move`, `all-scroll`, `grabbing` | `XC_fleur` (52) |
+| `crosshair`, `zoom-out` | `XC_crosshair` (34) |
+| `cell`, `copy`, `zoom-in` | `XC_plus` (90) |
 | `ew-resize`, `col-resize` | `XC_sb_h_double_arrow` (108) |
 | `ns-resize`, `row-resize` | `XC_sb_v_double_arrow` (116) |
-| `nwse-resize` | `XC_bottom_right_corner` (14) |
-| `nesw-resize` | `XC_bottom_left_corner` (12) |
+| `nwse-resize`, `se-resize` | `XC_bottom_right_corner` (14) |
+| `nesw-resize`, `sw-resize` | `XC_bottom_left_corner` (12) |
+| `ne-resize`, `nw-resize` | `XC_top_right_corner` (136), `XC_top_left_corner` (134) |
+| `n-resize`, `e-resize`, `s-resize`, `w-resize` | `XC_top_side` (138), `XC_right_side` (96), `XC_bottom_side` (16), `XC_left_side` (70) |
 | `grab` | `XC_hand1` (58) |
 | `help` | `XC_question_arrow` (92) |
-| `not-allowed` | `XC_X_cursor` (0) |
+| `not-allowed`, `no-drop` | `XC_X_cursor` (0) |
 | `none` | *no glyph* — an empty 1×1 mask, see above |
+
+### A cursor made of a picture
+
+`setCursor` also takes an image, drawn by the server (RENDER `CreateCursor`):
+
+```js
+const stamp = {
+  width: 32,
+  height: 32,
+  data: rgba, // straight-alpha RGBA, width * height * 4 bytes
+  hotX: 16, // the pixel of the picture that is the pointer's position
+  hotY: 16,
+  fallback: 'crosshair', // on a server without RENDER
+};
+wnd.setCursor(stamp);
+```
+
+The pixels are screen pixels, so scale them for a dense display before handing
+them over. Each side is at most 256. The cursor is made once for the **object**
+and cached: change the picture by handing over a new object, not by writing into
+`data`. A connection keeps the 64 used last.
 
 `createWindow({ cursor })` still accepts a raw X cursor id at creation time;
 `app.cursors.get(name)` supplies one if you need it there:
