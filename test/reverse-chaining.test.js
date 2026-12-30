@@ -90,6 +90,23 @@ test('lookups before and after a reverse one are applied in their order', () => 
   assert.deepEqual(glyphs(font, 'xcbx'), ids('zcza'));
 });
 
+// A face that computes in its rules names one coverage table from thousands of
+// subtables, and a set for each naming took gigabytes.
+test('subtables that name one coverage table share the set read of it', () => {
+  // two subtables, `from` to `to` after a character of the one coverage, which
+  // follows them both so that each can point at it
+  const subtable = (from, to, shared) => Buffer.concat([u16(1, 14, 1, shared, 0, 1, id(to)), coverage(from)]);
+  const size = subtable('b', 'x', 0).length;
+  const shared = coverage('a');
+  const header = u16(8, 0, 2, 10, 10 + size);
+  const font = faceWith(
+    Buffer.concat([header, subtable('b', 'x', 2 * size), subtable('c', 'y', size), shared])
+  );
+  assert.deepEqual(glyphs(font, 'abac'), ids('axay'));
+  const [first, second] = font.fk._layoutEngine.engine.GSUBProcessor.table.lookupList.items[0].subTables;
+  assert.equal(first.backtrack[0], second.backtrack[0]);
+});
+
 test('a glyph put in place of a default-ignorable character is drawn', () => {
   const shy = '\u00ad'; // glyph 0 in this face, which has none
   const font = faceWith(lookup(1, [single(shy, 'x')]));
