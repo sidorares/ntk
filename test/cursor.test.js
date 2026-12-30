@@ -253,3 +253,66 @@ test('an X error from the callback-less request still reaches onXError', async (
   assert.equal(errors[0].error, 3, 'BadWindow');
   await app2.close();
 });
+
+test('every CSS cursor keyword is a name', async () => {
+  const keywords = (
+    'auto default none context-menu help pointer progress wait cell crosshair text vertical-text ' +
+    'alias copy move no-drop not-allowed grab grabbing e-resize n-resize ne-resize nw-resize ' +
+    's-resize se-resize sw-resize w-resize ew-resize ns-resize nesw-resize nwse-resize col-resize ' +
+    'row-resize all-scroll zoom-in zoom-out'
+  ).split(' ');
+  const wnd = app.createWindow({ width: 40, height: 30 });
+  for (const name of keywords) wnd.setCursor(name);
+  await roundtrip(app);
+  wnd.destroy();
+});
+
+const picture = (width, height, extra = {}) => {
+  const data = new Uint8Array(width * height * 4);
+  // the first pixel half-transparent red, the rest clear
+  data.set([255, 0, 0, 128]);
+  return { width, height, data, ...extra };
+};
+
+test('setCursor(image) creates a RENDER cursor with its hot spot', async () => {
+  const wnd = app.createWindow({ width: 40, height: 30 });
+  const image = picture(4, 3, { hotX: 2, hotY: 1 });
+  wnd.setCursor(image);
+  await roundtrip(app);
+  const cid = server.resources.get(wnd.id).cursor;
+  const cursor = server.resources.get(cid);
+  assert.equal(cursor.type, 'cursor');
+  assert.deepEqual([cursor.width, cursor.height, cursor.x, cursor.y], [4, 3, 2, 1]);
+  // premultiplied ARGB: half-transparent red is half red at half alpha
+  assert.equal(cursor.pixels[0], 0x80800000);
+  assert.equal(cursor.pixels[1], 0);
+  assert.equal(app.cursors.get(image), cid, 'the same object is the same cursor');
+  assert.notEqual(app.cursors.get(picture(4, 3)), cid, 'another object is another');
+  wnd.destroy();
+});
+
+test('a hot spot outside the picture is brought inside it', async () => {
+  const cid = app.cursors.get(picture(4, 3, { hotX: 40, hotY: -5 }));
+  await roundtrip(app);
+  const cursor = server.resources.get(cid);
+  assert.deepEqual([cursor.x, cursor.y], [3, 0]);
+});
+
+test('an image of the wrong size throws', () => {
+  assert.throws(() => app.cursors.get({ width: 4, height: 4, data: new Uint8Array(4) }), /64 bytes, got 4/);
+  assert.throws(() => app.cursors.get(picture(300, 1)), /each side is 1 to 256/);
+});
+
+test('old image cursors are freed, and one still set stays on its window', async () => {
+  const wnd = app.createWindow({ width: 40, height: 30 });
+  const first = picture(2, 2);
+  wnd.setCursor(first);
+  const cid = app.cursors.get(first);
+  for (let i = 0; i < 70; i++) app.cursors.get(picture(2, 2));
+  await roundtrip(app);
+  assert.equal(server.resources.get(cid), undefined, 'the oldest was freed');
+  assert.equal(server.resources.get(wnd.id).cursor, cid);
+  assert.notEqual(app.cursors.get(first), cid, 'asked again it is made again');
+  await roundtrip(app);
+  wnd.destroy();
+});
