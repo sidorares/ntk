@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.34.0](https://github.com/sidorares/ntk/compare/v8.33.4...v8.34.0) (2026-12-30)
+
+
+### Features
+
+* setCursor takes a picture, and every CSS cursor keyword is a name ([#691](https://github.com/sidorares/ntk/issues/691)) ([5a393d4](https://github.com/sidorares/ntk/commit/5a393d4fe1a0547e2805f2203e42a5eae6ef1c7f))
+
 ## [8.33.4](https://github.com/sidorares/ntk/compare/v8.33.3...v8.33.4) (2026-12-28)
 
 
