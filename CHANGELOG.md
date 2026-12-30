@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.34.1](https://github.com/sidorares/ntk/compare/v8.34.0...v8.34.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **text:** a face with large reverse chaining lookups shapes without gigabytes of memory ([#693](https://github.com/sidorares/ntk/issues/693)) ([1c4da27](https://github.com/sidorares/ntk/commit/1c4da27cdf28c2ccbd6b623b7935c8d375c858d0))
+
 ## [8.34.0](https://github.com/sidorares/ntk/compare/v8.33.4...v8.34.0) (2026-12-30)
 
 
