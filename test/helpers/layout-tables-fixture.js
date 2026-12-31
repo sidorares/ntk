@@ -48,9 +48,14 @@ export function chained(type, before, input, lookup) {
 }
 
 export const substitution = (from, id) => ({ type: 1, sub: block([2, to(0), 1, id], [coverage(from)]) });
+/** A multiple substitution: `id` becomes `ids`. */
+export const multiple = (id, ids) => ({
+  type: 2,
+  sub: block([1, to(0), 1, to(1)], [coverage(id), u16(ids.length, ...ids)])
+});
+/** One of no glyphs: `id` is deleted. */
+export const deletion = (id) => multiple(id, []);
 /** A single adjustment of a glyph's advance, in font units. */
-/** A multiple substitution of no glyphs: `id` is deleted. */
-export const deletion = (id) => ({ type: 2, sub: block([1, to(0), 1, to(1)], [coverage(id), u16(0)]) });
 export const adjustment = (id, by) => ({ type: 1, sub: block([1, to(0), 4, by], [coverage(id)]) });
 
 /** A pair's kerning, in font units: the first glyph's advance, by the second. */
@@ -71,13 +76,19 @@ function layoutTable({ features, lookups }) {
   );
   const lookupList = block(
     [lookups.length, ...lookups.map((_, i) => to(i))],
-    lookups.map(({ type, sub }) => block([type, 0, 1, to(0)], [sub]))
+    lookups.map(({ type, sub, flags = 0 }) => block([type, flags, 1, to(0)], [sub]))
   );
   return block([1, 0, to(0), to(1), to(2)], [scripts, featureList, lookupList]);
 }
 
+/** A GDEF of glyph classes, `[id, class]`: 1 a base, 2 a ligature, 3 a mark. */
+export function glyphClasses(list) {
+  const ranges = [...list].sort((a, b) => a[0] - b[0]).flatMap(([id, cls]) => [id, id, cls]);
+  return block([1, 0, to(0), 0, 0, 0], [u16(2, list.length, ...ranges)]);
+}
+
 /** The fixture's bytes with these tables, and no others of their kind. */
-export function withLayoutTables({ GSUB, GPOS }) {
+export function withLayoutTables({ GSUB, GPOS, GDEF }) {
   const from = readFileSync(FIXTURE);
   const tables = new Map();
   for (let i = 0, n = from.readUInt16BE(4); i < n; i++) {
@@ -89,6 +100,7 @@ export function withLayoutTables({ GSUB, GPOS }) {
   tables.delete('GPOS');
   if (GSUB) tables.set('GSUB', layoutTable(GSUB));
   if (GPOS) tables.set('GPOS', layoutTable(GPOS));
+  if (GDEF) tables.set('GDEF', GDEF);
   const tags = [...tables.keys()].sort();
   const head = Buffer.alloc(12 + tags.length * 16);
   from.copy(head, 0, 0, 4);

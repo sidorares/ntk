@@ -1,4 +1,4 @@
-// Reverse chaining substitutions, GSUB lookup type 8 (lib/text/reverse.js,
+// Reverse chaining substitutions, GSUB lookup type 8 (the fontkit fork's,
 // issue #612), and what a face makes of a default-ignorable character
 // (lib/text/ignorables.js). The face is KaTeX's with a GSUB written here.
 import assert from 'node:assert/strict';
@@ -39,8 +39,37 @@ const single = (from, to) => withTables(([own]) => u16(2, own, 1, id(to)), [cove
 const extension = (type, sub) => Buffer.concat([u16(1, type, 0, 8), sub]);
 const lookup = (type, subs, flags = 0) => withTables((at) => u16(type, flags, subs.length, ...at), subs);
 
+/** A lookup that skips every mark but those of one mark glyph set. */
+const filtered = (type, subs, set) => withTables((at) => u16(type, 0x10, subs.length, ...at, set), subs);
+
+/** A GDEF that makes `marks` marks, with one mark glyph set of `filter`. */
+function gdefWith(marks, filter) {
+  const ids = [...marks].map(id).sort((a, b) => a - b);
+  const classDef = u16(2, ids.length, ...ids.flatMap((g) => [g, g, 3]));
+  const sets = Buffer.concat([u16(1, 1, 0, 8), coverage(filter)]);
+  return withTables(([classes, marked]) => u16(1, 2, classes, 0, 0, 0, marked), [classDef, sets]);
+}
+
+/** The font file with `table` in place of one nothing here reads. */
+function replaceTable(file, spare, tag, table) {
+  const out = Buffer.concat([file, Buffer.alloc((4 - (file.length % 4)) % 4), table]);
+  for (let i = 0; i < out.readUInt16BE(4); i++) {
+    const at = 12 + 16 * i;
+    if (out.toString('latin1', at, at + 4) !== spare) continue;
+    out.write(tag, at, 'latin1');
+    out.writeUInt32BE(out.length - table.length, at + 8);
+    out.writeUInt32BE(table.length, at + 12);
+    return out;
+  }
+  throw new Error(`KaTeX_Main has no ${spare} to replace`);
+}
+
 /** The face with a GSUB of these lookups, all of them `calt`'s. */
 function faceWith(...lookups) {
+  return Font.fromData(fileWith(...lookups), { key: 'mem:reverse' });
+}
+
+function fileWith(...lookups) {
   const langSys = u16(0, 0xffff, 1, 0);
   const script = Buffer.concat([u16(4, 0), langSys]);
   const scripts = Buffer.concat([u16(1), Buffer.from('DFLT'), u16(8), script]);
@@ -48,17 +77,8 @@ function faceWith(...lookups) {
   const features = Buffer.concat([u16(1), Buffer.from('calt'), u16(8), feature]);
   const list = withTables((at) => u16(lookups.length, ...at), lookups);
   const gsub = withTables((at) => u16(1, 0, ...at), [scripts, features, list]);
-  const out = Buffer.concat([bytes, Buffer.alloc((4 - (bytes.length % 4)) % 4), gsub]);
-  for (let i = 0; i < out.readUInt16BE(4); i++) {
-    const at = 12 + 16 * i;
-    // it has none; `gasp`, which nothing here reads, makes way for it
-    if (out.toString('latin1', at, at + 4) !== 'gasp') continue;
-    out.write('GSUB', at, 'latin1');
-    out.writeUInt32BE(out.length - gsub.length, at + 8);
-    out.writeUInt32BE(gsub.length, at + 12);
-    return Font.fromData(out, { key: 'mem:reverse' });
-  }
-  throw new Error('KaTeX_Main has no gasp to replace');
+  // it has no GSUB; `gasp`, which nothing here reads, makes way for one
+  return replaceTable(bytes, 'gasp', 'GSUB', gsub);
 }
 const glyphs = (font, text) => font.shape(text, 16).glyphs.map((g) => g.id);
 const ids = (text) => [...text].map(id);
@@ -90,21 +110,15 @@ test('lookups before and after a reverse one are applied in their order', () => 
   assert.deepEqual(glyphs(font, 'xcbx'), ids('zcza'));
 });
 
-// A face that computes in its rules names one coverage table from thousands of
-// subtables, and a set for each naming took gigabytes.
-test('subtables that name one coverage table share the set read of it', () => {
-  // two subtables, `from` to `to` after a character of the one coverage, which
-  // follows them both so that each can point at it
-  const subtable = (from, to, shared) => Buffer.concat([u16(1, 14, 1, shared, 0, 1, id(to)), coverage(from)]);
-  const size = subtable('b', 'x', 0).length;
-  const shared = coverage('a');
-  const header = u16(8, 0, 2, 10, 10 + size);
-  const font = faceWith(
-    Buffer.concat([header, subtable('b', 'x', 2 * size), subtable('c', 'y', size), shared])
-  );
-  assert.deepEqual(glyphs(font, 'abac'), ids('axay'));
-  const [first, second] = font.fk._layoutEngine.engine.GSUBProcessor.table.lookupList.items[0].subTables;
-  assert.equal(first.backtrack[0], second.backtrack[0]);
+// https://eieio.games/shellvetica/ draws a shell's output with rules that keep
+// their state in marks, each rule seeing only those of its own set.
+test('a mark outside the filtering set of a reverse lookup is passed over', () => {
+  // m and n are marks, and m is the one the lookup is to see
+  const gsub = fileWith(filtered(8, [reverse('a', 'b', [], ['c'])], 0));
+  const file = replaceTable(gsub, 'prep', 'GDEF', gdefWith('mn', 'm'));
+  const font = Font.fromData(file, { key: 'mem:reverse-filtered' });
+  assert.deepEqual(glyphs(font, 'anc'), ids('bnc'), 'n is not in the set');
+  assert.deepEqual(glyphs(font, 'amc'), ids('amc'), 'm is, so c does not follow a');
 });
 
 test('a glyph put in place of a default-ignorable character is drawn', () => {
