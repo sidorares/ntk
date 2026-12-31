@@ -1,5 +1,5 @@
 // A face that runs a program in its rules keeps the program's state in glyphs
-// of its own, marks no character is, and reads it back words later:
+// of its own, which no character is, and reads it back words later:
 // https://eieio.games/shellvetica/ draws a listing under `ls` from what was
 // typed before it. Which words come out otherwise together cannot be asked of
 // two neighbours there, so such a face's words are shaped as one, and a line
@@ -34,7 +34,7 @@ const IGNORE_LIGATURES = 4;
 // a `g` leaves the mark behind it, and an `n` anywhere after it is an N. The
 // space and the letters between are classed as ligatures, which the rule that
 // looks back passes over, so no rule of it names them. The last rule reads the
-// mark before a space, which is what says the face keeps state
+// mark before a space, a glyph no character is, which says the face keeps state
 const RULES = {
   GSUB: {
     features: { calt: [0, 1, 2] },

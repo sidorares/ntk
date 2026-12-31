@@ -150,7 +150,7 @@ lib/text/shape.js          bidi (UAX#9) + itemization + shaping pipeline
 lib/text/spaces.js         the glyphs a face's GSUB and GPOS rules may have right
                            after a space: which words are shaped together, and
                            which faces shape a paragraph whole, keeping state in
-                           marks a rule reads before a space
+                           glyphs of their own that a rule reads before a space
 lib/text/layout.js         TextLayout: UAX#14 wrapping, alignment, spans
 lib/text/avar.js           a variable face's instances: avar version 2, and faces
                            with no gvar, which fontkit cuts wrong or not at all
