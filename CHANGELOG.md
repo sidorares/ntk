@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.34.2](https://github.com/sidorares/ntk/compare/v8.34.1...v8.34.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **text:** a font that runs a program in its rules draws its output ([#695](https://github.com/sidorares/ntk/issues/695)) ([b4e95e7](https://github.com/sidorares/ntk/commit/b4e95e7c4cf35bc00c24510fdf2e1831fbef6ece))
+
 ## [8.34.1](https://github.com/sidorares/ntk/compare/v8.34.0...v8.34.1) (2026-12-30)
 
 
