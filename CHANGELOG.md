@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.34.3](https://github.com/sidorares/ntk/compare/v8.34.2...v8.34.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **text:** a font that computes in its rules no longer runs out of memory ([#697](https://github.com/sidorares/ntk/issues/697)) ([fb4e138](https://github.com/sidorares/ntk/commit/fb4e138be86c8b4170678d564ecbe145bb1dc8cc))
+
 ## [8.34.2](https://github.com/sidorares/ntk/compare/v8.34.1...v8.34.2) (2026-12-31)
 
 
