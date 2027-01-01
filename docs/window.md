@@ -1757,8 +1757,8 @@ a jump of hundreds of notches on the first scroll.
 - `ev.baseKeysym` — the same key's group-1, level-1 keysym, for shortcuts
 - `ev.group` — the active XKB layout group, 0–3
 
-resolved against the keyboard mapping ntk fetches at connect and refreshes on
-`MappingNotify`.
+resolved against the keyboard mapping ntk fetches at connect and refreshes when
+the server says it changed.
 
 **`codepoint` is absent when the key types nothing** — arrows, function keys,
 modifiers, `Pause`, and dead keys (ntk has no compose support yet, and emitting
@@ -1787,8 +1787,17 @@ a single-executable build and the browser.
 A layout switch on Linux does not change the keymap. Both layouts are loaded
 at once — the map holds `[g1l1, g1l2, g2l1, g2l2, …]` for each key — and
 switching moves the *active group*, which arrives in every key event's own
-state bits. No `MappingNotify` is sent, so there is nothing to refetch;
-reading those bits is the whole of it, and ntk does.
+state bits. Nothing is refetched on a switch.
+
+The server puts those bits there only for a client that has used XKB, so
+`createClient` does (`XkbUseExtension`). Such a client no longer gets the core
+`MappingNotify` when the keyboard is replaced, as when a layout is added or
+removed, so ntk selects `XkbNewKeyboardNotify` and `XkbMapNotify` and fetches
+the map again on either. With three or four layouts the core map does not
+say where the later ones are, so ntk reads those from XKB's own map
+(`XkbGetMap`).
+
+The AltGr row (level 3) is not decoded.
 
 Shortcuts should match `ev.baseKeysym`, not `ev.keysym`:
 
