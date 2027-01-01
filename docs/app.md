@@ -45,8 +45,10 @@ const app2 = await createClient({ display: ':1' });
 - The XRender extension is preloaded (required for the 2d context). GLX is
   preloaded when available; `app.display.GLX` is `null` when the server has no
   GLX support.
-- Keyboard mapping is fetched up front and kept up to date on
-  `MappingNotify`, so `keydown` events carry `codepoint`.
+- Keyboard mapping is fetched up front and kept up to date, so `keydown`
+  events carry `codepoint`. XKB is used during the handshake, which is what
+  makes the server report the active layout
+  ([keyboard input](window.md#keyboard-input)).
 - A big-endian (MSBFirst) connection is rejected with an error. node-x11
   declares the host byte order in its connection hello but encodes every
   request LSBFirst regardless, so such a connection is already inconsistent
